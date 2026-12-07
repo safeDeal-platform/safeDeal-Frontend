@@ -340,7 +340,7 @@ function AuthScreen({ kind }: { kind: AuthPageKind }) {
       ) : unverified ? (
         <>
           <p className="muted">
-            {account?.email ? `${account.email}(으)로` : '가입한 이메일로'} 인증 메일을 보냈어요. 메일에 있는 링크를 열면 인증이 끝나요.
+            {account?.email ? `${account.email}(으)로` : '가입한 이메일로'} 인증 메일을 보냈어요. 메일에 있는 링크를 연 뒤 ‘이메일 인증하기’ 버튼을 눌러 주세요.
             메일이 안 보이면 스팸함을 확인하거나 아래에서 다시 받아 주세요.
           </p>
           <button className="button primary" type="button" disabled={pending} onClick={() => void resend()}>
@@ -350,7 +350,7 @@ function AuthScreen({ kind }: { kind: AuthPageKind }) {
       ) : authenticated && account?.emailVerified === true ? (
         <p className="muted">이미 이메일 인증을 마친 계정이에요.</p>
       ) : !authenticated && (
-        <p className="muted">가입한 이메일에서 인증 링크를 열어 주세요. 인증 메일을 다시 받으려면 먼저 로그인해 주세요.</p>
+        <p className="muted">가입한 이메일에서 인증 링크를 연 뒤 ‘이메일 인증하기’ 버튼을 눌러 주세요. 인증 메일을 다시 받으려면 먼저 로그인해 주세요.</p>
       ))}
       {kind === 'reset' && !token && !completed && (
         <p className="muted">비밀번호를 재설정하려면 이메일로 받은 링크를 열어 주세요.</p>
