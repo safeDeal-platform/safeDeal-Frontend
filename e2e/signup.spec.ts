@@ -36,6 +36,9 @@ test('가입을 마치면 이메일 인증 안내 화면으로 가고, 거기서
   await expect(page).toHaveURL(/\/email\/verify$/)
   await expect(page.getByRole('heading', { name: '이메일 인증' })).toBeVisible()
   await expect(page.getByText('인증 메일을 보냈어요')).toBeVisible()
+  // 링크를 여는 것만으로는 인증이 끝나지 않는다. 열린 화면에서 버튼을 눌러야 한다는 것까지 알려 준다.
+  await expect(page.getByText('메일에 있는 링크를 연 뒤 ‘이메일 인증하기’ 버튼을 눌러 주세요.')).toBeVisible()
+  await expect(page.getByText(/링크를 열면 인증이 끝나요/)).toHaveCount(0)
   expect(bodies).toEqual([{ email: 'minsu@example.com', password: 'safe-password', nickname: '민수네가게' }])
 
   await page.getByRole('button', { name: '인증 메일 다시 받기' }).click()
