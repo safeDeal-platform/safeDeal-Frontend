@@ -65,7 +65,7 @@ test('API 매물 상세에서 시세를 보고 이전 상세로 돌아온다', a
   await expect(page.getByRole('heading', { name: '무선 헤드폰' })).toBeVisible()
 })
 
-test('아직 안 되는 검색은 준비 중이라고 알리고 상품군 바로가기를 보여 주며, 장바구니는 대기 상태를 알린다', async ({ page }) => {
+test('아직 안 되는 검색과 장바구니는 준비 중이라고 알리고, 지금 되는 길을 함께 보여 준다', async ({ page }) => {
   await page.goto('/')
   // 검색칸을 누르면 글자를 받는 척하지 않고, 준비 중이라는 안내와 상품군 바로가기를 연다.
   const search = page.getByRole('searchbox', { name: '매물 검색' })
@@ -78,7 +78,13 @@ test('아직 안 되는 검색은 준비 중이라고 알리고 상품군 바로
 
   await page.getByRole('link', { name: '장바구니' }).click()
   await expect(page.getByRole('heading', { name: '장바구니' })).toBeVisible()
-  await expect(page.getByRole('main').getByText(/연동 예정/).first()).toBeVisible()
+  // 닫힌 검색 안내에도 '준비 중'이 있으므로 본문 안에서만 찾는다.
+  const main = page.getByRole('main')
+  await expect(main.getByText(/준비 중/).first()).toBeVisible()
+  // 개발 용어('연동 예정', 'API')는 사용자 화면에 쓰지 않는다.
+  await expect(page.getByText(/연동 예정|API/)).toHaveCount(0)
+  await main.getByRole('link', { name: '매물 둘러보기' }).click()
+  await expect(page.getByRole('heading', { name: '전체 매물' })).toBeVisible()
 })
 
 test('로그인 후 같은 매물에서 찜을 추가하고 해제한다', async ({ page }) => {

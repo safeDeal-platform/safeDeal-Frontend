@@ -245,48 +245,48 @@ function EditForm({ base, session }: { base: ListingDetail; session: number }) {
             ? '바뀐 칸: ' + conflict.changed.map((field) => fieldLabels[field]).join(', ') + '. 내가 고친 내용은 그대로 두었어요.'
             : '바뀐 칸은 없어요. 내가 고친 내용으로 다시 저장할 수 있어요.'}</span>
         <div className="actions">
-          <button type="button" className="button" onClick={takeLatest}>최신 내용으로 바꾸기</button>
+          <button type="button" className="button sm" onClick={takeLatest}>최신 내용으로 바꾸기</button>
         </div>
       </div>}
       {formError && <p className="mp-error" role="alert">{formError}</p>}
       <section className="panel mp-sale-panel">
         <div className="mp-sale-panel-header"><div><h2>상품 정보</h2><p>구매자가 보는 내용이 바로 바뀌어요.</p></div></div>
-        <label>상품명<input value={draft.title} maxLength={100} {...fieldProps('title')}
+        <label className="field">상품명<input value={draft.title} maxLength={100} {...fieldProps('title')}
           onChange={(event) => update('title', event.target.value)} />{note('title')}{fieldError('title')}</label>
         <div className="mp-fields-two">
-          <label>상품군<select disabled={loading || !categories.length} value={root}
+          <label className="field">상품군<select disabled={loading || !categories.length} value={root}
             onChange={(event) => update('categoryRoot', event.target.value)}>
             <option value="">상품군 선택</option>
             {categories.filter((category) => category.depth === 1).map((category) => <option key={category.code} value={category.code}>{category.name}</option>)}
           </select></label>
-          <label>상품 유형<select disabled={!leafCategories.length} value={categoryCode} {...fieldProps('categoryCode')}
+          <label className="field">상품 유형<select disabled={!leafCategories.length} value={categoryCode} {...fieldProps('categoryCode')}
             onChange={(event) => update('categoryCode', event.target.value)}>
             <option value="">상품 유형 선택</option>
             {leafCategories.map((category) => <option key={category.code} value={category.code}>{category.name}</option>)}
           </select>{note('categoryCode')}{fieldError('categoryCode')}</label>
         </div>
         {retired && <p className="mp-note" role="status">지금은 쓰지 않는 분류예요. 상품군과 상품 유형을 다시 골라 주세요.</p>}
-        {categoryError && <div className="mp-inline-alert" role="alert"><span>카테고리를 불러오지 못했습니다.</span><button type="button" className="button" onClick={retry}>다시 시도</button></div>}
-        <label>상품 상태<select value={draft.condition} {...fieldProps('itemCondition')}
+        {categoryError && <div className="mp-inline-alert" role="alert"><span>카테고리를 불러오지 못했습니다.</span><button type="button" className="button sm" onClick={retry}>다시 시도</button></div>}
+        <label className="field">상품 상태<select value={draft.condition} {...fieldProps('itemCondition')}
           onChange={(event) => update('condition', event.target.value as ItemCondition)}>
           {Object.entries(conditionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>{note('itemCondition')}{fieldError('itemCondition')}</label>
-        <label>상품 설명<textarea value={draft.description} rows={5} maxLength={2000} {...fieldProps('description')}
+        <label className="field">상품 설명<textarea value={draft.description} rows={5} maxLength={2000} {...fieldProps('description')}
           onChange={(event) => update('description', event.target.value)} />{note('description')}{fieldError('description')}</label>
-        <p className="mp-note">사진 수정은 업로드 연동 뒤에 열려요.</p>
+        <p className="mp-note">사진은 아직 이 화면에서 바꿀 수 없어요.</p>
       </section>
       <section className="panel mp-sale-panel">
         <div className="mp-sale-panel-header"><div><h2>가격과 지역</h2><p>지역은 시·군·구까지만 공개돼요.</p></div></div>
-        <label>판매 가격 <span className="mp-money-field"><input value={draft.price} inputMode="numeric" {...fieldProps('price')}
+        <label className="field">판매 가격 <span className="mp-money-field"><input value={draft.price} inputMode="numeric" {...fieldProps('price')}
           onChange={(event) => { const value = formatMoneyInput(event.target.value, MAX_PRICE); if (value !== null) update('price', value) }} /><span>원</span></span>
           {lowering && !errors.price && <small className="mp-note">가격 인하는 하루 2번까지 할 수 있어요.</small>}
           {note('price')}{fieldError('price')}</label>
         <div className="mp-fields-two">
-          <label>시·도<select value={draft.province} {...fieldProps('regionSido')} onChange={(event) => update('province', event.target.value)}>
+          <label className="field">시·도<select value={draft.province} {...fieldProps('regionSido')} onChange={(event) => update('province', event.target.value)}>
             <option value="">시·도 선택</option>
             {provinces.map((region) => <option key={region} value={region}>{region}</option>)}
           </select>{note('regionSido')}{fieldError('regionSido')}</label>
-          <label>시·군·구<input disabled={!draft.province} value={draft.district} maxLength={20} placeholder="예: 강남구" {...fieldProps('regionSigungu')}
+          <label className="field">시·군·구<input disabled={!draft.province} value={draft.district} maxLength={20} placeholder="예: 강남구" {...fieldProps('regionSigungu')}
             onChange={(event) => update('district', event.target.value)} />{note('regionSigungu')}{fieldError('regionSigungu')}</label>
         </div>
       </section>
@@ -295,7 +295,7 @@ function EditForm({ base, session }: { base: ListingDetail; session: number }) {
       <section className="panel mp-sale-panel mp-sale-end">
         <p className="eyebrow">수정 중인 매물</p><h2>{draft.title || '상품명을 입력해 주세요'}</h2>
         <strong className="mp-draft-price">{draft.price ? draft.price + '원' : '가격 미입력'}</strong>
-        <button className="button primary" type="submit" disabled={busy}>
+        <button className="button primary lg block" type="submit" disabled={busy}>
           {busy ? '저장 중' : conflict ? '최신 기준으로 다시 저장' : '수정 저장'}</button>
         {leaving ? <div className="mp-inline-alert" role="alert">
           <span>고친 내용을 버릴까요?</span>
@@ -303,7 +303,7 @@ function EditForm({ base, session }: { base: ListingDetail; session: number }) {
             <button type="button" className="button mp-danger" onClick={() => blocker.proceed?.()}>버리고 나가기</button>
             <button type="button" className="button" onClick={() => blocker.reset?.()}>계속 고치기</button>
           </div>
-        </div> : <button type="button" className="button" disabled={busy}
+        </div> : <button type="button" className="button block" disabled={busy}
           onClick={() => navigate(detailPath)}>취소</button>}
       </section>
     </aside>
@@ -331,7 +331,7 @@ function EditRequest({ id, session }: { id: string; session: number }) {
     setError('')
     setRevision((value) => value + 1)
   }}>다시 시도</button></div>
-  if (!listing) return <p className="mp-state" role="status">매물 정보를 불러오는 중입니다.</p>
+  if (!listing) return <p className="mp-loading" role="status">매물 정보를 불러오는 중입니다.</p>
   if (!auth.account) return <ProfileLoadState />
   if (!listing.seller || listing.seller.publicId !== auth.account.publicId) {
     return <BackToDetail id={id}>내가 올린 매물만 수정할 수 있어요.</BackToDetail>
@@ -345,9 +345,9 @@ export function ListingEditPage() {
   const auth = useAuth()
   const location = useLocation()
   return <section>
-    <div className="mp-page-heading"><p className="eyebrow">내 매물</p><h1>매물 수정</h1><p>바꾼 내용은 저장하면 바로 공개돼요.</p></div>
+    <div className="page-heading"><h1>매물 수정</h1><p>바꾼 내용은 저장하면 바로 공개돼요.</p></div>
     {!id ? <p className="mp-state">매물을 찾을 수 없습니다.</p>
-      : !auth.ready ? <p className="mp-state" role="status">로그인 상태를 확인하는 중입니다.</p>
+      : !auth.ready ? <p className="mp-loading" role="status">로그인 상태를 확인하는 중입니다.</p>
       : !auth.authenticated ? <div className="mp-state"><p>로그인하면 내 매물을 수정할 수 있어요.</p>
         <Link className="button primary" to="/login" state={{ from: location }}>로그인</Link></div>
       // A new session (logout, another account) starts from a fresh load: no draft or version carries over.
