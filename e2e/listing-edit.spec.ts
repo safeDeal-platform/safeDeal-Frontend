@@ -83,7 +83,7 @@ test('판매중인 내 매물은 상세의 수정 버튼으로 열고, 8개 값�
   await expect(page.getByLabel('판매 가격')).toHaveValue('235,000')
   await expect(page.getByLabel('시·도')).toHaveValue('서울특별시')
   await expect(page.getByLabel('시·군·구')).toHaveValue('마포구')
-  await expect(page.getByText('사진 수정은 업로드 연동 뒤에 열려요.')).toBeVisible()
+  await expect(page.getByText('사진은 아직 이 화면에서 바꿀 수 없어요.')).toBeVisible()
   await expect(page.getByText('거래 방식')).toHaveCount(0)
 
   await page.getByLabel('상품명').fill('  소니 WH-1000XM5 블랙 ')

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { MessageCircle } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, authSession } from './api';
 import { KakaoStartButton, feedback, forgetKakaoReturn, readKakaoReturn, useAuth } from './auth';
@@ -63,7 +64,7 @@ export function KakaoCallbackPage() {
   if (result === 'signup') return <KakaoSignup target={target} />;
   if (result === 'login') {
     if (!ready || authenticated || restricted) {
-      return <KakaoPanel><p className="muted" role="status">카카오 로그인을 마무리하고 있어요.</p></KakaoPanel>;
+      return <KakaoPanel><p className="muted auth-text" role="status">카카오 로그인을 마무리하고 있어요.</p></KakaoPanel>;
     }
     return <KakaoProblem target={target}
       message="로그인을 마무리하지 못했어요. 연결이 돌아오면 다시 확인하고, 계속 안 되면 카카오 로그인을 다시 시작해 주세요." />;
@@ -73,9 +74,9 @@ export function KakaoCallbackPage() {
 
 function KakaoPanel({ title = '카카오 로그인', children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="auth-panel panel stack" aria-labelledby="kakao-title">
-      <header>
-        <p className="eyebrow">YOUR ACCOUNT</p>
+    <section className="auth-panel panel" aria-labelledby="kakao-title">
+      <header className="auth-head">
+        <span className="auth-mark is-kakao" aria-hidden="true"><MessageCircle size={26} /></span>
         <h1 id="kakao-title">{title}</h1>
       </header>
       {children}
@@ -88,11 +89,11 @@ function KakaoProblem({ code, message, target }: { code?: unknown; message?: str
   return (
     <KakaoPanel>
       <p className="error" role="alert">{message ?? kakaoErrorMessage(code)}</p>
-      <nav className="actions auth-links" aria-label="카카오 로그인 다음 단계">
-        {restrictedAccount
-          ? <Link className="button" to="/support">고객센터</Link>
-          : <KakaoStartButton returnTarget={target} />}
-        <Link to="/login" state={{ from: target }}>이메일로 로그인</Link>
+      {restrictedAccount
+        ? <Link className="button lg block" to="/support">고객센터</Link>
+        : <KakaoStartButton returnTarget={target} />}
+      <nav className="auth-links" aria-label="카카오 로그인 다음 단계">
+        <Link className="text-link" to="/login" state={{ from: target }}>이메일로 로그인</Link>
       </nav>
     </KakaoPanel>
   );
@@ -107,7 +108,7 @@ function KakaoSignup({ target }: { target: string }) {
   const [dead, setDead] = useState<'expired' | 'email-taken' | null>(null);
 
   if (!ready) {
-    return <KakaoPanel title="닉네임 정하기"><p className="muted" role="status">가입 정보를 확인하고 있어요.</p></KakaoPanel>;
+    return <KakaoPanel title="닉네임 정하기"><p className="muted auth-text" role="status">가입 정보를 확인하고 있어요.</p></KakaoPanel>;
   }
   // 이미 로그인한 사람이 이 주소를 다시 열면 폼을 띄우지 않는다. 티켓이 남아 있으면 계정이 하나 더 생기고
   // 로그인 계정이 바뀌기 때문이다. 제출 중에는 성공한 제출이 직접 이동한다.
@@ -141,16 +142,16 @@ function KakaoSignup({ target }: { target: string }) {
 
   return (
     <KakaoPanel title="닉네임 정하기">
-      <p className="muted">카카오 계정 확인을 마쳤어요. SafeDeal에서 쓸 닉네임을 정하면 가입이 끝나요.</p>
+      <p className="muted auth-text">카카오 계정 확인을 마쳤어요. SafeDeal에서 쓸 닉네임을 정하면 가입이 끝나요.</p>
       {error && <p className="error" role="alert">{error}</p>}
-      <form className="stack" onSubmit={(event) => void submit(event)}>
-        <label>닉네임
-          <input name="nickname" required minLength={2} maxLength={20} autoComplete="nickname" />
+      <form className="auth-form" onSubmit={(event) => void submit(event)}>
+        <label className="field">닉네임
+          <input name="nickname" required minLength={2} maxLength={20} placeholder="2~20자" autoComplete="nickname" />
         </label>
-        <button className="button primary" type="submit" disabled={pending}>{pending ? '처리 중…' : '가입 마치기'}</button>
+        <button className="button primary lg block" type="submit" disabled={pending}>{pending ? '처리 중…' : '가입 마치기'}</button>
       </form>
-      <nav className="actions auth-links" aria-label="카카오 가입 그만두기">
-        <Link to="/login" state={{ from: target }}>이메일로 로그인</Link>
+      <nav className="auth-links" aria-label="카카오 가입 그만두기">
+        <Link className="text-link" to="/login" state={{ from: target }}>이메일로 로그인</Link>
       </nav>
     </KakaoPanel>
   );

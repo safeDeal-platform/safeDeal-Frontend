@@ -1,75 +1,34 @@
-.auth-panel {
-  width: min(100%, 440px);
-  margin-inline: auto;
-}
-
-.auth-panel header h1 {
-  margin-block: .35rem 0;
-}
-
-.auth-panel form label {
-  display: grid;
-  gap: .375rem;
-}
-
-.auth-links a:not(.button) {
-  text-decoration: underline;
-  text-underline-offset: .2em;
-}
-
-.auth-social {
-  border-top: 1px solid #dcdbea;
-  padding-top: 1rem;
-}
-
-.auth-social .muted {
-  margin: 0;
-}
+/* 로그인·가입·인증·비밀번호 화면: 가운데 카드 하나에 할 일 하나. */
+.auth-panel { display: grid; gap: 18px; width: min(100%, 440px); margin: clamp(8px, 4vh, 40px) auto 0; padding: clamp(24px, 5vw, 36px); box-shadow: var(--shadow); }
+.auth-head { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.auth-head h1 { font-size: 1.5rem; }
+.auth-head p { max-width: 30ch; font-size: .9375rem; }
+.auth-mark { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 6px; border-radius: 18px; background: var(--tint); color: var(--accent); }
+.auth-mark.is-done { background: var(--success-bg); color: var(--success); }
+.auth-mark.is-kakao { background: #fff7b8; color: #3c2f00; }
+.auth-form { display: grid; gap: 16px; }
+.auth-text { font-size: .9375rem; text-align: center; }
+.auth-text strong { color: var(--ink); overflow-wrap: anywhere; }
+.auth-forgot { margin-top: -6px; font-size: .875rem; text-align: right; }
+.auth-steps { display: grid; gap: 8px; margin: 0; padding: 14px 16px 14px 36px; border-radius: var(--radius); background: var(--surface-soft); color: var(--ink-soft); font-size: .9375rem; }
+.auth-steps li::marker { color: var(--accent); font-weight: 700; }
+.auth-social { display: grid; gap: 14px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--faint); font-size: .8125rem; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-links { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 10px; font-size: .9375rem; }
+.auth-message { padding: 12px 14px; border: 1px solid #c3e6d2; border-radius: var(--radius); background: var(--success-bg); color: #14573a; font-size: .9375rem; text-align: center; }
+.auth-panel .error { text-align: center; }
+.profile-load { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
 /* 카카오 로그인 버튼 색은 카카오 디자인 가이드의 노란 배경과 검정 85% 글자를 따른다. */
-.button.kakao {
-  border-color: #fee500;
-  background: #fee500;
-  color: rgb(0 0 0 / 85%);
-}
-
-.button.kakao:hover {
-  border-color: #e6cf00;
-}
-
-.auth-message {
-  margin: 0;
-  border-radius: .5rem;
-  padding: .75rem;
-  background: #e9f6ef;
-  color: #185a3e;
-}
+.button.kakao { border-color: #fee500; background: #fee500; color: rgb(0 0 0 / 85%); }
+.button.kakao:hover { border-color: #f2da00; background: #f2da00; }
 
 /* 비밀번호 조건: 줄마다 충족 여부를 색과 기호로 함께 보여 준다. 아직 치지 않은 줄은 회색으로 둔다. */
-.password-rules {
-  display: grid;
-  gap: .25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: .875rem;
-  color: var(--muted);
-}
-
-.password-rules li {
-  display: flex;
-  align-items: center;
-  gap: .375rem;
-}
-
-.password-rules svg {
-  flex: none;
-}
-
-.password-rules [data-state="met"] {
-  color: #185a3e;
-}
-
-.password-rules [data-state="unmet"] {
-  color: #9e2144;
-}
+.password-rules { display: grid; gap: 6px; margin: -4px 0 0; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-soft); list-style: none; color: var(--muted); font-size: .875rem; }
+.password-rules li { display: flex; align-items: center; gap: 8px; }
+.password-rules svg { flex: none; box-sizing: content-box; padding: 3px; border-radius: 50%; background: #e3e1ec; color: #fff; }
+.password-rules [data-state="met"] { color: var(--success); font-weight: 600; }
+.password-rules [data-state="met"] svg { background: var(--success); }
+.password-rules [data-state="unmet"] { color: #9e2144; font-weight: 600; }
+.password-rules [data-state="unmet"] svg { background: #c2255c; }
