@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { Check, Minus, X } from 'lucide-react';
+import { BadgeCheck, Check, Eye, EyeOff, KeyRound, Lock, Mail, MailCheck, Minus, ShieldCheck, UserRoundPlus, X } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, authSession } from './api';
 import './auth.css';
@@ -44,9 +44,9 @@ export function ProfileLoadState() {
   const [busy, setBusy] = useState(false);
   if (!profileError) return <p className="muted" role="status">내 정보를 불러오고 있어요.</p>;
   return (
-    <p className="muted" role="alert">
+    <p className="muted profile-load" role="alert">
       내 정보를 불러오지 못했어요.{' '}
-      <button type="button" className="button" disabled={busy} onClick={() => {
+      <button type="button" className="button sm" disabled={busy} onClick={() => {
         setBusy(true);
         void authSession.reloadProfile().finally(() => setBusy(false));
       }}>{busy ? '불러오는 중' : '다시 불러오기'}</button>
@@ -61,6 +61,16 @@ const titles: Record<AuthPageKind, string> = {
   'reset-request': '비밀번호 찾기',
   reset: '새 비밀번호 설정',
 };
+
+const intros: Record<AuthPageKind, string> = {
+  login: '인증샷으로 확인하는 중고거래, SafeDeal에 오신 걸 환영해요.',
+  signup: '이메일만 있으면 바로 시작할 수 있어요.',
+  verify: '',
+  'reset-request': '가입한 이메일을 입력하면 비밀번호를 다시 정할 수 있는 링크를 보내 드려요.',
+  reset: '앞으로 쓸 새 비밀번호를 정해 주세요.',
+};
+
+const marks = { login: ShieldCheck, signup: UserRoundPlus, verify: Mail, 'reset-request': KeyRound, reset: Lock } as const;
 
 export function safeReturnTarget(from: unknown, queryTarget: string | null) {
   let target: unknown = from;
@@ -109,13 +119,17 @@ export function forgetKakaoReturn() {
  */
 export function KakaoStartButton({ returnTarget }: { returnTarget: string }) {
   return (
-    <a className="button kakao" href="/api/auth/oauth/kakao" onClick={() => {
+    <a className="button lg block kakao" href="/api/auth/oauth/kakao" onClick={() => {
       try {
         sessionStorage.setItem(KAKAO_RETURN_KEY, returnTarget);
       } catch {
         // Without storage the login still works and lands on the home screen.
       }
-    }}>카카오로 시작하기</a>
+    }}>
+      {/* 카카오 디자인 가이드의 말풍선 심벌. 버튼 이름은 글자가 맡는다. */}
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.5c-5.2 0-9.4 3.3-9.4 7.4 0 2.6 1.7 4.9 4.3 6.2l-.9 3.4c-.1.3.3.6.6.4l4-2.7c.5.1.9.1 1.4.1 5.2 0 9.4-3.3 9.4-7.4S17.2 3.5 12 3.5Z" /></svg>
+      카카오로 시작하기
+    </a>
   );
 }
 
@@ -156,9 +170,9 @@ function PasswordRules({ rules }: { rules: ReturnType<typeof passwordRules> }) {
       {rules.map((rule) => (
         <li key={rule.label} data-state={rule.state}>
           {/* 색만으로 구분하지 않도록 기호를 함께 쓴다. */}
-          {rule.state === 'met' ? <Check size={15} aria-hidden="true" />
-            : rule.state === 'unmet' ? <X size={15} aria-hidden="true" />
-            : <Minus size={15} aria-hidden="true" />}
+          {rule.state === 'met' ? <Check size={14} strokeWidth={3} aria-hidden="true" />
+            : rule.state === 'unmet' ? <X size={14} strokeWidth={3} aria-hidden="true" />
+            : <Minus size={14} strokeWidth={3} aria-hidden="true" />}
           <span>{rule.label}</span>
           {rule.state !== 'idle' && <span className="visually-hidden">{rule.state === 'met' ? ' (충족)' : ' (아직 아님)'}</span>}
         </li>
@@ -187,6 +201,7 @@ function AuthScreen({ kind }: { kind: AuthPageKind }) {
   const [confirmation, setConfirmation] = useState('');
   // 제출이 성공해 이 폼이 직접 다른 화면으로 떠나는 중. 아래 '로그인한 방문자 돌려보내기'가 그 이동을 덮어쓰지 않게 한다.
   const [leaving, setLeaving] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const passwordFields = kind === 'signup' || kind === 'reset';
   const rules = passwordRules(password, confirmation);
   const rulesMet = rules.every((rule) => rule.state === 'met');
@@ -278,12 +293,15 @@ function AuthScreen({ kind }: { kind: AuthPageKind }) {
 
   const unverified = authenticated && account?.emailVerified === false;
   const showsForm = kind !== 'verify' && !completed && (kind !== 'reset' || Boolean(token));
+  const verifiedAlready = kind === 'verify' && authenticated && account?.emailVerified === true;
+  const Mark = completed || verifiedAlready ? (kind === 'verify' ? MailCheck : BadgeCheck) : marks[kind];
 
   return (
-    <section className="auth-panel panel stack" aria-labelledby="auth-title">
-      <header>
-        <p className="eyebrow">YOUR ACCOUNT</p>
+    <section className="auth-panel panel" aria-labelledby="auth-title">
+      <header className="auth-head">
+        <span className={'auth-mark' + (completed || verifiedAlready ? ' is-done' : '')} aria-hidden="true"><Mark size={26} /></span>
         <h1 id="auth-title">{titles[kind]}</h1>
+        {intros[kind] && !completed && <p className="muted">{intros[kind]}</p>}
       </header>
       {error && <p className="error" role="alert">{error}</p>}
       {message && <p className="auth-message" role="status">{message}</p>}
@@ -293,95 +311,117 @@ function AuthScreen({ kind }: { kind: AuthPageKind }) {
       {kind === 'verify' && authenticated && (account === null || account.emailVerified === null) && (
         profileError
           ? <ProfileLoadState />
-          : <p className="muted" role="status">로그인한 계정의 인증 상태를 확인하고 있어요.</p>
+          : <p className="muted auth-text" role="status">로그인한 계정의 인증 상태를 확인하고 있어요.</p>
       )}
       {showsForm && (
-        <form className="stack" onSubmit={(event) => void submit(event)}>
+        <form className="auth-form" onSubmit={(event) => void submit(event)}>
           {kind !== 'reset' && (
-            <label>이메일
-              <input name="email" type="email" required maxLength={255} autoComplete={kind === 'login' ? 'username' : 'email'} />
+            <label className="field">이메일
+              <input name="email" type="email" required maxLength={255} placeholder="name@example.com"
+                inputMode="email" autoCapitalize="none" spellCheck={false}
+                autoComplete={kind === 'login' ? 'username' : 'email'} />
             </label>
           )}
           {kind === 'signup' && (
-            <label>닉네임
-              <input name="nickname" required minLength={2} maxLength={20} autoComplete="nickname" />
+            <label className="field">닉네임
+              <input name="nickname" required minLength={2} maxLength={20} placeholder="2~20자" autoComplete="nickname" />
             </label>
           )}
           {kind !== 'reset-request' && (
             // 길이를 칸에서 잘라 내지 않는다(maxLength 없음). 길게 붙여 넣은 비밀번호가 말없이 잘리면
             // 사용자는 원래 값으로 가입한 줄 알고, 나중에 그 값으로 로그인하지 못한다. 대신 조건 줄이 알려 준다.
-            <label>{kind === 'reset' ? '새 비밀번호' : '비밀번호'}
-              <input name="password" type="password" required value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete={passwordFields ? 'new-password' : 'current-password'}
-                aria-describedby={passwordFields ? 'password-rules' : undefined} />
-            </label>
+            <div className="field">
+              <label htmlFor="auth-password">{kind === 'reset' ? '새 비밀번호' : '비밀번호'}</label>
+              <span className="input-wrap">
+                <input id="auth-password" name="password" type={revealed ? 'text' : 'password'} required value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder={passwordFields ? '8자 이상' : undefined}
+                  autoComplete={passwordFields ? 'new-password' : 'current-password'}
+                  aria-describedby={passwordFields ? 'password-rules' : undefined} />
+                {/* 눈 버튼 하나가 비밀번호 칸과 확인 칸을 함께 보여 주거나 가린다. */}
+                <button type="button" className="input-toggle" aria-pressed={revealed}
+                  aria-label={revealed ? '입력한 글자 가리기' : '입력한 글자 보기'} title={revealed ? '입력한 글자 가리기' : '입력한 글자 보기'}
+                  onClick={() => setRevealed((value) => !value)}>
+                  {revealed ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                </button>
+              </span>
+            </div>
           )}
           {passwordFields && (
-            <label>비밀번호 확인
-              <input name="passwordConfirmation" type="password" required value={confirmation}
+            <label className="field">비밀번호 확인
+              <input name="passwordConfirmation" type={revealed ? 'text' : 'password'} required value={confirmation}
+                placeholder="한 번 더 입력"
                 onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" />
             </label>
           )}
           {passwordFields && <PasswordRules rules={rules} />}
-          <button className="button primary" type="submit" disabled={pending || (passwordFields && !rulesMet)}>
+          {kind === 'login' && (
+            <p className="auth-forgot"><Link className="text-link" to="/password/reset-request" state={returnState}>비밀번호 찾기</Link></p>
+          )}
+          <button className="button primary lg block" type="submit" disabled={pending || (passwordFields && !rulesMet)}>
             {pending ? '처리 중…' : kind === 'reset-request' ? '재설정 링크 받기' : kind === 'reset' ? '비밀번호 저장' : titles[kind]}
           </button>
         </form>
       )}
+      {kind === 'reset-request' && completed && (
+        <p className="muted auth-text">메일이 보이지 않으면 스팸함도 확인해 주세요.</p>
+      )}
       {kind === 'verify' && !completed && (token ? (
         <>
           {/* 버튼 이름이 '완료'면 이미 끝난 것처럼 읽혀서 누르지 않고 창을 닫게 된다. 할 일을 이름으로 쓴다. */}
-          <p className="muted">아직 인증이 끝나지 않았어요. 아래 버튼을 누르면 이메일 인증이 완료돼요.</p>
-          <button className="button primary" type="button" disabled={pending} onClick={() => void verify()}>
+          <p className="muted auth-text">아직 인증이 끝나지 않았어요. 아래 버튼을 누르면 이메일 인증이 완료돼요.</p>
+          <button className="button primary lg block" type="button" disabled={pending} onClick={() => void verify()}>
             {pending ? '인증 중…' : '이메일 인증하기'}
           </button>
         </>
       ) : unverified ? (
         <>
-          <p className="muted">
-            {account?.email ? `${account.email}(으)로` : '가입한 이메일로'} 인증 메일을 보냈어요. 메일에 있는 링크를 열면 인증이 끝나요.
-            메일이 안 보이면 스팸함을 확인하거나 아래에서 다시 받아 주세요.
+          <p className="muted auth-text">
+            {account?.email ? <><strong>{account.email}</strong>(으)로</> : '가입한 이메일로'} 인증 메일을 보냈어요. 메일에 있는 링크를 열면 인증이 끝나요.
           </p>
-          <button className="button primary" type="button" disabled={pending} onClick={() => void resend()}>
+          <ol className="auth-steps">
+            <li>메일함에서 SafeDeal이 보낸 메일을 열어요.</li>
+            <li>메일 안의 링크를 누르고, 열린 화면에서 ‘이메일 인증하기’를 눌러요.</li>
+          </ol>
+          <p className="muted auth-text">메일이 안 보이면 스팸함을 확인하거나 아래에서 다시 받아 주세요.</p>
+          <button className="button primary lg block" type="button" disabled={pending} onClick={() => void resend()}>
             {pending ? '발송 중…' : '인증 메일 다시 받기'}
           </button>
         </>
-      ) : authenticated && account?.emailVerified === true ? (
-        <p className="muted">이미 이메일 인증을 마친 계정이에요.</p>
+      ) : verifiedAlready ? (
+        <p className="muted auth-text">이미 이메일 인증을 마친 계정이에요.</p>
       ) : !authenticated && (
-        <p className="muted">가입한 이메일에서 인증 링크를 열어 주세요. 인증 메일을 다시 받으려면 먼저 로그인해 주세요.</p>
+        <p className="muted auth-text">가입한 이메일에서 인증 링크를 열어 주세요. 인증 메일을 다시 받으려면 먼저 로그인해 주세요.</p>
       ))}
       {kind === 'reset' && !token && !completed && (
-        <p className="muted">비밀번호를 재설정하려면 이메일로 받은 링크를 열어 주세요.</p>
+        <p className="muted auth-text">비밀번호를 재설정하려면 이메일로 받은 링크를 열어 주세요.</p>
       )}
-      {kind === 'login' && (
-        <>
-          <nav className="actions auth-links" aria-label="계정 관련 메뉴">
-            <Link to="/signup" state={returnState}>회원가입</Link>
-            <Link to="/password/reset-request" state={returnState}>비밀번호 찾기</Link>
-          </nav>
-          <div className="auth-social stack">
-            <KakaoStartButton returnTarget={returnTarget} />
-            <button className="button" type="button" disabled>Google로 계속하기</button>
-            <p className="muted">Google 로그인 · API 연동 대기</p>
-          </div>
-        </>
-      )}
-      {kind === 'signup' && (
-        <div className="auth-social stack">
+      {(kind === 'login' || kind === 'signup') && (
+        <div className="auth-social">
+          <p className="auth-divider"><span>또는</span></p>
           <KakaoStartButton returnTarget={returnTarget} />
         </div>
       )}
+      {kind === 'login' && (
+        <nav className="auth-links" aria-label="계정 관련 메뉴">
+          <span className="muted">아직 계정이 없나요?</span>
+          <Link className="text-link" to="/signup" state={returnState}>회원가입</Link>
+        </nav>
+      )}
       {kind !== 'login' && (
-        <nav className="actions auth-links" aria-label="계정 화면 이동">
+        <nav className="auth-links" aria-label="계정 화면 이동">
           {kind === 'verify' && authenticated
             // 인증을 아직 안 했으면 '다시 받기'가 주 버튼이다. 인증 없이도 둘러보기는 할 수 있어 나가는 길은 남긴다.
             ? unverified && !completed
-              ? <Link to={returnTarget} replace>나중에 하고 계속하기</Link>
-              : <Link className="button primary" to={returnTarget} replace>계속하기</Link>
-            : <Link to="/login" state={returnState}>로그인으로 돌아가기</Link>}
-          {kind === 'reset' && !token && !completed && <Link to="/password/reset-request">새 링크 받기</Link>}
+              ? <Link className="text-link" to={returnTarget} replace>나중에 하고 계속하기</Link>
+              : <Link className="button primary lg block" to={returnTarget} replace>계속하기</Link>
+            : completed
+              ? <Link className="button primary lg block" to="/login" state={returnState}>로그인으로 돌아가기</Link>
+              : <>
+                {kind === 'signup' && <span className="muted">이미 계정이 있나요?</span>}
+                <Link className="text-link" to="/login" state={returnState}>로그인으로 돌아가기</Link>
+              </>}
+          {kind === 'reset' && !token && !completed && <Link className="text-link" to="/password/reset-request">새 링크 받기</Link>}
         </nav>
       )}
     </section>

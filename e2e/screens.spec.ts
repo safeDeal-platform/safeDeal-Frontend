@@ -34,13 +34,18 @@ test('목록 카드는 서버가 준 썸네일과 검증 배지를 보여 주고
   await expect(withoutBadge.getByText(/인증됨|미인증|위조 의심/)).toHaveCount(0)
 })
 
-test('좁은 화면에서는 상단 메뉴가 한 줄에서 가로로 밀리고, 배지 안내는 이름만 칩으로 보인다', async ({ page }) => {
+test('좁은 화면에서는 주요 메뉴가 화면 아래에 다섯 칸으로 모두 보이고, 배지 안내는 이름만 칩으로 보인다', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('/')
+  // 메뉴를 가로로 밀어야 '마이페이지'가 나오던 구조 대신, 엄지가 닿는 아래쪽에 전부 보여 준다.
   const nav = page.getByRole('navigation', { name: '주요 메뉴' })
+  await expect(nav.getByRole('link')).toHaveText(['홈', '시세', '찜', '채팅', '마이페이지'])
   const box = await nav.boundingBox()
-  expect(box!.height).toBeLessThan(50)
-  expect(await nav.evaluate((n) => n.scrollWidth > n.clientWidth)).toBe(true)
+  expect(Math.round(box!.y + box!.height)).toBe(812)
+  expect(await nav.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true)
+  for (const link of await nav.getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 })
+  // 아래 메뉴에 자리가 없는 로그인은 위쪽에 둔다.
+  await expect(page.getByRole('banner').getByRole('link', { name: '로그인' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   const guide = page.getByRole('list', { name: '검증 배지 안내' })
   await expect(guide.getByText('인증됨')).toBeVisible()
