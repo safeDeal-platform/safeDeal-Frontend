@@ -365,3 +365,44 @@ test('이메일 인증 직후 내 정보를 다시 못 읽어도 다시 불러�
   await expect(page.getByText(/이메일 인증 완료/)).toBeVisible()
   await expect(page.getByRole('button', { name: '다시 불러오기' })).toHaveCount(0)
 })
+
+test('다른 탭에서 이메일 인증을 마치고 돌아오면, 새로고침하지 않아도 인증 대기 안내가 사라진다', async ({ page }) => {
+  // 서버가 아는 인증 상태. 메일의 링크는 보통 새 탭에서 열리므로, 이 탭은 인증이 끝난 줄 모른다.
+  let verifiedOnServer = false
+  let profileReads = 0
+  await page.route('**/api/auth/login', (route) => route.fulfill({ json: { success: true, data: { ...me, emailVerified: false } } }))
+  await page.route((url) => url.pathname === '/api/users/me', (route) => {
+    profileReads++
+    return route.fulfill({ json: { success: true, data: { ...profile, emailVerified: verifiedOnServer } } })
+  })
+
+  await page.goto('/login')
+  await page.getByLabel('이메일').fill('seller@example.test')
+  await page.getByLabel('비밀번호', { exact: true }).fill('safe-password')
+  await page.getByRole('button', { name: '로그인', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await page.evaluate(() => { window.history.pushState({}, '', '/account'); window.dispatchEvent(new PopStateEvent('popstate')) })
+  const resend = page.getByRole('button', { name: '인증 메일 다시 받기' })
+  await expect(resend).toBeVisible()
+  await expect(page.getByText(/이메일 인증 대기/)).toBeVisible()
+
+  // 아직 인증하지 않고 탭만 다녀오면 그대로 대기다.
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect.poll(() => profileReads).toBeGreaterThan(0)
+  await expect(resend).toBeVisible()
+
+  // 다른 탭에서 인증을 마친 뒤 이 탭으로 돌아온다.
+  verifiedOnServer = true
+  // 앞선 확인의 답이 아직 오는 중이면 겹쳐 보내지 않으므로, 돌아오기를 될 때까지 되풀이한다.
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect(page.getByText(/이메일 인증 완료/)).toBeVisible({ timeout: 500 })
+  }).toPass()
+  await expect(resend).toHaveCount(0)
+
+  // 인증이 끝난 계정은 탭으로 돌아올 때마다 내 정보를 다시 읽지 않는다.
+  const readsAfterVerified = profileReads
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await page.waitForTimeout(300)
+  expect(profileReads).toBe(readsAfterVerified)
+})
