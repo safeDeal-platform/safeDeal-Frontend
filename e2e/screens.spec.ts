@@ -56,6 +56,40 @@ test('좁은 화면에서는 주요 메뉴가 화면 아래에 다섯 칸으로 
   expect(new Set(tops).size).toBe(1)
 })
 
+test('좁은 화면에서는 마이페이지 아래의 버튼으로 로그아웃하고, 실패하면 로그인 상태를 지키고 이유를 알린다', async ({ page }) => {
+  let logoutWorks = false
+  let logoutCalls = 0
+  await page.route('**/api/auth/logout', (route) => {
+    logoutCalls++
+    return logoutWorks
+      ? route.fulfill({ json: { success: true } })
+      : route.fulfill({ status: 503, json: { success: false, error: { code: 'C500', message: '잠시 후 다시 시도해 주세요.' } } })
+  })
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/login')
+  await page.getByLabel('이메일').fill('seller@example.test')
+  await page.getByLabel('비밀번호', { exact: true }).fill('safe-password')
+  await page.getByRole('button', { name: '로그인', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+
+  // 아래 탭에는 로그아웃 자리가 없다. 휴대폰에서 로그아웃할 곳은 마이페이지 하나뿐이다.
+  const nav = page.getByRole('navigation', { name: '주요 메뉴' })
+  await expect(page.getByRole('button', { name: '로그아웃' })).toHaveCount(0)
+  await nav.getByRole('link', { name: /마이페이지/ }).click()
+  const logout = page.getByRole('main').getByRole('button', { name: '로그아웃' })
+
+  // 서버가 로그아웃을 처리하지 못하면 로그인 상태를 그대로 두고 이유를 알린다.
+  await logout.click()
+  await expect(page.getByRole('alert').filter({ hasText: '로그아웃을 완료하지 못했습니다.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '안전거래러님' })).toBeVisible()
+
+  logoutWorks = true
+  await logout.click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('banner').getByRole('link', { name: '로그인' })).toBeVisible()
+  expect(logoutCalls).toBe(2)
+})
+
 test('목록 화면은 필터를 바꿔도 React key 경고 없이 다시 그려진다', async ({ page }) => {
   const keyWarnings: string[] = []
   page.on('console', (message) => { if (message.text().includes('same key')) keyWarnings.push(message.text()) })

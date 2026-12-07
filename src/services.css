@@ -247,3 +247,5 @@
     grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
   }
 }
+
+.service-logout { display: grid; justify-items: center; gap: 10px; padding-top: 4px; }
