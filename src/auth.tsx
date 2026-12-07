@@ -20,12 +20,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     };
     restore();
+    // 메일의 인증 링크는 새 탭에서 열린다. 이 탭으로 돌아왔을 때 인증 대기 중이면 서버에 다시 물어본다.
+    const recheck = () => { if (document.visibilityState === 'visible') void authSession.recheckVerification(); };
     // Retry a restore that failed on the network once the tab regains focus or connectivity.
     window.addEventListener('online', restore);
     window.addEventListener('focus', restore);
+    window.addEventListener('focus', recheck);
+    document.addEventListener('visibilitychange', recheck);
     return () => {
       window.removeEventListener('online', restore);
       window.removeEventListener('focus', restore);
+      window.removeEventListener('focus', recheck);
+      document.removeEventListener('visibilitychange', recheck);
     };
   }, []);
 
