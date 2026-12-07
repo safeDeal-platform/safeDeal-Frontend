@@ -277,7 +277,7 @@ function VerifyEmailCallout({ email }: { email?: string | null }) {
       <Mail size={20} aria-hidden="true" />
       <div className="callout-body">
         <strong>이메일 인증이 아직 끝나지 않았어요</strong>
-        <span>{email ? email + '(으)로 보낸' : '가입할 때 보낸'} 메일의 링크를 열면 인증이 끝나요. 이메일 인증을 마치면 매물 등록과 채팅을 할 수 있어요.</span>
+        <span>{email ? email + '(으)로 보낸' : '가입할 때 보낸'} 메일의 링크를 연 뒤 ‘이메일 인증하기’ 버튼을 눌러 주세요. 이메일 인증을 마치면 매물 등록과 채팅을 할 수 있어요.</span>
         {state === 'sent' && <span className="service-verify-sent" role="status"><BadgeCheck size={15} aria-hidden="true" /> 인증 메일을 다시 보냈어요. 메일함과 스팸함을 확인해 주세요.</span>}
         {error && <span className="service-verify-error" role="alert">{error}</span>}
       </div>
@@ -514,7 +514,7 @@ export function SupportPage() {
         <h2><CircleHelp size={20} aria-hidden="true" /> 자주 묻는 질문</h2>
         <details><summary>검증 배지는 무엇을 뜻하나요?</summary><p>판매자가 챌린지 코드를 적어 실물과 함께 찍은 인증샷을 서버가 검증한 결과예요. ‘인증됨’은 코드와 실물이 확인된 매물, ‘미인증’은 아직 검증을 받지 않은 매물, ‘위조 의심’은 검수 중인 매물이에요.</p></details>
         <details><summary>거래 시세는 어떻게 확인하나요?</summary><p>매물 상세에서 시세를 열거나 상품 유형과 조회 기간을 선택해 거래 통계를 확인할 수 있어요.</p><Link className="text-link" to="/prices">매물 시세 조회</Link></details>
-        <details><summary>이메일 인증 메일이 오지 않아요.</summary><p>스팸함을 먼저 확인해 주세요. 그래도 없으면 마이페이지에서 ‘인증 메일 다시 받기’를 눌러 주세요. 링크가 만료됐을 때도 새 메일의 링크를 열면 돼요.</p></details>
+        <details><summary>이메일 인증 메일이 오지 않아요.</summary><p>스팸함을 먼저 확인해 주세요. 그래도 없으면 마이페이지에서 ‘인증 메일 다시 받기’를 눌러 주세요. 링크가 만료됐을 때도 새 메일의 링크를 연 뒤 ‘이메일 인증하기’ 버튼을 누르면 돼요.</p></details>
         <details><summary>채팅에서 위치나 사진을 공유할 수 있나요?</summary><p>지금은 채팅방을 여는 것까지 할 수 있어요. 메시지, 만날 장소와 사진 공유는 준비 중이에요.</p></details>
         <details><summary>문제가 있는 매물과 대화는 어떻게 신고하나요?</summary><p>매물은 상세 화면 아래의 “이 매물 신고하기”에서 사유를 골라 신고할 수 있어요. 채팅 신고는 준비 중이에요.</p></details>
       </div>
