@@ -383,7 +383,7 @@ function AuthScreen({ kind }: { kind: AuthPageKind }) {
       ) : unverified ? (
         <>
           <p className="muted auth-text">
-            {account?.email ? <><strong>{account.email}</strong>(으)로</> : '가입한 이메일로'} 인증 메일을 보냈어요. 메일에 있는 링크를 열면 인증이 끝나요.
+            {account?.email ? <><strong>{account.email}</strong>(으)로</> : '가입한 이메일로'} 인증 메일을 보냈어요. 메일에 있는 링크를 연 뒤 ‘이메일 인증하기’ 버튼을 눌러 주세요.
           </p>
           <ol className="auth-steps">
             <li>메일함에서 SafeDeal이 보낸 메일을 열어요.</li>
@@ -397,7 +397,7 @@ function AuthScreen({ kind }: { kind: AuthPageKind }) {
       ) : verifiedAlready ? (
         <p className="muted auth-text">이미 이메일 인증을 마친 계정이에요.</p>
       ) : !authenticated && (
-        <p className="muted auth-text">가입한 이메일에서 인증 링크를 열어 주세요. 인증 메일을 다시 받으려면 먼저 로그인해 주세요.</p>
+        <p className="muted auth-text">가입한 이메일에서 인증 링크를 연 뒤 ‘이메일 인증하기’ 버튼을 눌러 주세요. 인증 메일을 다시 받으려면 먼저 로그인해 주세요.</p>
       ))}
       {kind === 'reset' && !token && !completed && (
         <p className="muted auth-text">비밀번호를 재설정하려면 이메일로 받은 링크를 열어 주세요.</p>
