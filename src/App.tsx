@@ -12,7 +12,7 @@ import { AccountPage, CartPage, ChatPage, PricesPage, SupportPage } from './serv
 
 /**
  * 검색칸. 상품명 검색 API가 아직 없어 글자를 받지 않는다. 대신 누르면 지금 되는 길(상품군으로 찾기)을 바로 보여 준다.
- * 상품군 목록은 처음 열 때 한 번만 읽는다.
+ * 상품군 목록은 한 번 읽으면 기억한다. 읽지 못했으면 기억하지 않아서, 닫았다가 다시 열 때 한 번 더 읽는다.
  */
 function HeaderSearch() {
   const [open, setOpen] = useState(false)
@@ -23,7 +23,8 @@ function HeaderSearch() {
     const controller = new AbortController()
     api.categories(controller.signal)
       .then((items) => { if (!controller.signal.aborted) setRoots(items.filter((item) => item.depth === 1)) })
-      .catch(() => { if (!controller.signal.aborted) setRoots([]) })
+      // 실패를 빈 목록([])으로 적어 두면 '상품군이 0개'로 기억돼 서버가 살아나도 다시 읽지 않는다. roots를 null로 둔다.
+      .catch(() => {})
     return () => controller.abort()
   }, [open, roots])
 
