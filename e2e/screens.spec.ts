@@ -351,7 +351,7 @@ test('이메일 인증 직후 내 정보를 다시 못 읽어도 다시 불러�
   await page.getByRole('button', { name: '로그인', exact: true }).click()
   await expect(page).toHaveURL(/\/$/)
   await page.evaluate(() => { window.history.pushState({}, '', '/email/verify?token=mail-token'); window.dispatchEvent(new PopStateEvent('popstate')) })
-  await page.getByRole('button', { name: '이메일 인증 완료' }).click()
+  await page.getByRole('button', { name: '이메일 인증하기' }).click()
   await expect(page.getByText('이메일 인증을 완료했습니다.')).toBeVisible()
 
   online = true
