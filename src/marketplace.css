@@ -100,14 +100,15 @@
   padding: 8px 10px;
   border: 1px solid #e5e0ed;
   border-radius: 8px;
-  background: #fff;
+  /* background로 통째로 덮으면 styles.css가 select에 그린 펼침 화살표까지 지워진다. 색만 바꾼다. */
+  background-color: #fff;
   color: #241c36;
   font-size: 14px;
   font-weight: 400;
 }
 
 .mp-filter-grid :is(input, select):disabled, .mp-sale-panel :is(input, select):disabled {
-  background: #f3f0f8;
+  background-color: #f3f0f8;
   color: #736b81;
 }
 

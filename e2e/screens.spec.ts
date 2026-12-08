@@ -34,13 +34,18 @@ test('목록 카드는 서버가 준 썸네일과 검증 배지를 보여 주고
   await expect(withoutBadge.getByText(/인증됨|미인증|위조 의심/)).toHaveCount(0)
 })
 
-test('좁은 화면에서는 상단 메뉴가 한 줄에서 가로로 밀리고, 배지 안내는 이름만 칩으로 보인다', async ({ page }) => {
+test('좁은 화면에서는 주요 메뉴가 화면 아래에 다섯 칸으로 모두 보이고, 배지 안내는 이름만 칩으로 보인다', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('/')
+  // 메뉴를 가로로 밀어야 '마이페이지'가 나오던 구조 대신, 엄지가 닿는 아래쪽에 전부 보여 준다.
   const nav = page.getByRole('navigation', { name: '주요 메뉴' })
+  await expect(nav.getByRole('link')).toHaveText(['홈', '시세', '찜', '채팅', '마이페이지'])
   const box = await nav.boundingBox()
-  expect(box!.height).toBeLessThan(50)
-  expect(await nav.evaluate((n) => n.scrollWidth > n.clientWidth)).toBe(true)
+  expect(Math.round(box!.y + box!.height)).toBe(812)
+  expect(await nav.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true)
+  for (const link of await nav.getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 })
+  // 아래 메뉴에 자리가 없는 로그인은 위쪽에 둔다.
+  await expect(page.getByRole('banner').getByRole('link', { name: '로그인' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   const guide = page.getByRole('list', { name: '검증 배지 안내' })
   await expect(guide.getByText('인증됨')).toBeVisible()
@@ -49,6 +54,40 @@ test('좁은 화면에서는 상단 메뉴가 한 줄에서 가로로 밀리고,
   const tops = await guide.getByRole('listitem').evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)))
   expect(tops).toHaveLength(3)
   expect(new Set(tops).size).toBe(1)
+})
+
+test('좁은 화면에서는 마이페이지 아래의 버튼으로 로그아웃하고, 실패하면 로그인 상태를 지키고 이유를 알린다', async ({ page }) => {
+  let logoutWorks = false
+  let logoutCalls = 0
+  await page.route('**/api/auth/logout', (route) => {
+    logoutCalls++
+    return logoutWorks
+      ? route.fulfill({ json: { success: true } })
+      : route.fulfill({ status: 503, json: { success: false, error: { code: 'C500', message: '잠시 후 다시 시도해 주세요.' } } })
+  })
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/login')
+  await page.getByLabel('이메일').fill('seller@example.test')
+  await page.getByLabel('비밀번호', { exact: true }).fill('safe-password')
+  await page.getByRole('button', { name: '로그인', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+
+  // 아래 탭에는 로그아웃 자리가 없다. 휴대폰에서 로그아웃할 곳은 마이페이지 하나뿐이다.
+  const nav = page.getByRole('navigation', { name: '주요 메뉴' })
+  await expect(page.getByRole('button', { name: '로그아웃' })).toHaveCount(0)
+  await nav.getByRole('link', { name: /마이페이지/ }).click()
+  const logout = page.getByRole('main').getByRole('button', { name: '로그아웃' })
+
+  // 서버가 로그아웃을 처리하지 못하면 로그인 상태를 그대로 두고 이유를 알린다.
+  await logout.click()
+  await expect(page.getByRole('alert').filter({ hasText: '로그아웃을 완료하지 못했습니다.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '안전거래러님' })).toBeVisible()
+
+  logoutWorks = true
+  await logout.click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('banner').getByRole('link', { name: '로그인' })).toBeVisible()
+  expect(logoutCalls).toBe(2)
 })
 
 test('목록 화면은 필터를 바꿔도 React key 경고 없이 다시 그려진다', async ({ page }) => {

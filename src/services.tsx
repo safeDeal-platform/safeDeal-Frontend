@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Bell, ChartNoAxesCombined, Headphones, MessageCircle, Plus, ShoppingCart, Siren } from 'lucide-react'
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
+import { Bell, ChartNoAxesCombined, Headphones, LogOut, MessageCircle, Plus, ShoppingCart, Siren } from 'lucide-react'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type NotificationItem, type PriceStatistics } from './api'
 import { ProfileLoadState, useAuth } from './auth'
+import { useNarrowScreen } from './screen'
 import './services.css'
 
 type Loader<T> = (signal: AbortSignal) => Promise<T>
@@ -228,11 +229,26 @@ const joined = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long'
 export function AccountPage() {
   const auth = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
+  const narrow = useNarrowScreen()
   const [params, setParams] = useSearchParams()
+  const [logoutState, setLogoutState] = useState<'idle' | 'busy' | 'failed'>('idle')
   const selected = accountTabs.find((tab) => tab.value === params.get('tab')) ?? accountTabs[0]
 
   if (!auth.ready) return <p className="muted" role="status">로그인 상태를 확인하고 있어요.</p>
   if (!auth.authenticated) return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
+
+  // 좁은 화면의 아래쪽 탭에는 로그아웃 자리가 없다. 휴대폰에서는 여기가 로그아웃하는 유일한 곳이다.
+  async function logout() {
+    setLogoutState('busy')
+    try {
+      await auth.logout()
+      navigate('/', { replace: true })
+    } catch {
+      // 서버가 처리하지 못했으면 로그인 상태를 그대로 두고 이유를 알린다.
+      setLogoutState('failed')
+    }
+  }
 
   const deleted = (location.state as { deleted?: string } | null)?.deleted
   const account = auth.account
@@ -291,6 +307,11 @@ export function AccountPage() {
           {auth.account?.emailVerified === false && <Link className="button" to="/email/verify">이메일 인증</Link>}
         </section>
       )}
+      {/* 넓은 화면은 위쪽 메뉴에 로그아웃이 있다. 같은 이름의 버튼이 둘이 되지 않게 좁은 화면에서만 보여 준다. */}
+      {narrow && <div className="service-logout">
+        <button className="button ghost" type="button" disabled={logoutState === 'busy'} onClick={() => void logout()}><LogOut size={16} aria-hidden="true" />로그아웃</button>
+        {logoutState === 'failed' && <p className="error" role="alert">로그아웃을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
+      </div>}
     </section>
   )
 }
