@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { Check, Minus, X } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, authSession } from './api';
 import './auth.css';
@@ -124,6 +125,48 @@ export function feedback(error: unknown) {
   return '요청을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.';
 }
 
+const PASSWORD_MIN = 8;
+const PASSWORD_MAX = 64;
+const PASSWORD_MAX_BYTES = 72;
+
+type PasswordRuleState = 'idle' | 'met' | 'unmet';
+
+/**
+ * 비밀번호 조건과 지금 충족 여부. 규칙은 백엔드 SignupRequest·PasswordResetConfirmRequest와 같다.
+ * - 글자 수는 서버(자바 String.length)와 똑같이 UTF-16 단위로 센다. 화면과 서버의 판정이 갈리면 안 된다.
+ * - 72바이트 조건(BCrypt 한도)은 넘었을 때만 줄로 보여 준다. 평소에는 사용자가 알 필요가 없는 내부 사정이다.
+ * - 아직 아무것도 치지 않았으면 idle: 틀렸다고 먼저 표시하지 않는다.
+ */
+export function passwordRules(password: string, confirmation: string) {
+  const state = (ok: boolean): PasswordRuleState => (password === '' ? 'idle' : ok ? 'met' : 'unmet');
+  const rules = [
+    { label: `${PASSWORD_MIN}자 이상`, state: state(password.length >= PASSWORD_MIN) },
+    { label: `${PASSWORD_MAX}자 이하`, state: state(password.length <= PASSWORD_MAX) },
+    { label: '비밀번호 확인과 같음', state: state(password === confirmation) },
+  ];
+  if (password.length <= PASSWORD_MAX && new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES) {
+    rules.push({ label: '한글·이모지가 많아 너무 길어요. 조금 줄여 주세요', state: 'unmet' });
+  }
+  return rules;
+}
+
+function PasswordRules({ rules }: { rules: ReturnType<typeof passwordRules> }) {
+  return (
+    <ul className="password-rules" id="password-rules" aria-label="비밀번호 조건">
+      {rules.map((rule) => (
+        <li key={rule.label} data-state={rule.state}>
+          {/* 색만으로 구분하지 않도록 기호를 함께 쓴다. */}
+          {rule.state === 'met' ? <Check size={15} aria-hidden="true" />
+            : rule.state === 'unmet' ? <X size={15} aria-hidden="true" />
+            : <Minus size={15} aria-hidden="true" />}
+          <span>{rule.label}</span>
+          {rule.state !== 'idle' && <span className="visually-hidden">{rule.state === 'met' ? ' (충족)' : ' (아직 아님)'}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function AuthPage({ kind }: { kind: AuthPageKind }) {
   return <AuthScreen key={kind} kind={kind} />;
 }
@@ -140,6 +183,13 @@ function AuthScreen({ kind }: { kind: AuthPageKind }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [completed, setCompleted] = useState(false);
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  // 제출이 성공해 이 폼이 직접 다른 화면으로 떠나는 중. 아래 '로그인한 방문자 돌려보내기'가 그 이동을 덮어쓰지 않게 한다.
+  const [leaving, setLeaving] = useState(false);
+  const passwordFields = kind === 'signup' || kind === 'reset';
+  const rules = passwordRules(password, confirmation);
+  const rulesMet = rules.every((rule) => rule.state === 'met');
 
   function clearTokenFromUrl() {
     const next = new URLSearchParams(search);
@@ -169,21 +219,20 @@ function AuthScreen({ kind }: { kind: AuthPageKind }) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const email = String(data.get('email') ?? '').trim();
-    const password = String(data.get('password') ?? '');
     const nickname = String(data.get('nickname') ?? '').trim();
+    // 조건을 다 채우기 전에는 버튼이 잠겨 있지만, Enter 제출 같은 다른 길도 여기서 막는다.
+    if (passwordFields && !rulesMet) return;
 
     await act(async () => {
-      if (kind === 'signup' || kind === 'reset') {
-        if (password !== data.get('passwordConfirmation')) throw new Error('비밀번호 확인이 일치하지 않습니다.');
-        if (new TextEncoder().encode(password).length > 72) throw new Error('비밀번호는 UTF-8 기준 72바이트까지 입력할 수 있습니다.');
-      }
       switch (kind) {
         case 'login':
           await authSession.login(email, password);
+          setLeaving(true);
           navigate(returnTarget, { replace: true });
           break;
         case 'signup':
           await authSession.signup(email, password, nickname);
+          setLeaving(true);
           navigate('/email/verify', { replace: true, state: returnState });
           break;
         case 'reset-request':
@@ -219,13 +268,15 @@ function AuthScreen({ kind }: { kind: AuthPageKind }) {
     });
   }
 
-  // A signed-in visitor has nothing to do on these forms. While a submit is pending the form
-  // navigates on its own (signup continues to email verification), so the redirect waits.
-  if (authenticated && !pending && (kind === 'login' || kind === 'signup')) {
+  // A signed-in visitor has nothing to do on these forms. A successful submit navigates on its own
+  // (signup continues to email verification). That navigation lands after `pending` clears, so
+  // `pending` alone cannot hold this redirect back: without `leaving`, a new member is sent home
+  // and never sees that the email still has to be verified.
+  if (authenticated && !pending && !leaving && (kind === 'login' || kind === 'signup')) {
     return <Navigate to={returnTarget} replace />;
   }
 
-  const passwordFields = kind === 'signup' || kind === 'reset';
+  const unverified = authenticated && account?.emailVerified === false;
   const showsForm = kind !== 'verify' && !completed && (kind !== 'reset' || Boolean(token));
 
   return (
@@ -257,37 +308,50 @@ function AuthScreen({ kind }: { kind: AuthPageKind }) {
             </label>
           )}
           {kind !== 'reset-request' && (
+            // 길이를 칸에서 잘라 내지 않는다(maxLength 없음). 길게 붙여 넣은 비밀번호가 말없이 잘리면
+            // 사용자는 원래 값으로 가입한 줄 알고, 나중에 그 값으로 로그인하지 못한다. 대신 조건 줄이 알려 준다.
             <label>{kind === 'reset' ? '새 비밀번호' : '비밀번호'}
-              <input name="password" type="password" required minLength={passwordFields ? 8 : undefined}
-                maxLength={passwordFields ? 64 : undefined} autoComplete={passwordFields ? 'new-password' : 'current-password'}
-                aria-describedby={passwordFields ? 'password-hint' : undefined} />
-              {passwordFields && <small id="password-hint" className="muted">8~64자, UTF-8 기준 최대 72바이트</small>}
+              <input name="password" type="password" required value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete={passwordFields ? 'new-password' : 'current-password'}
+                aria-describedby={passwordFields ? 'password-rules' : undefined} />
             </label>
           )}
           {passwordFields && (
             <label>비밀번호 확인
-              <input name="passwordConfirmation" type="password" required minLength={8} maxLength={64} autoComplete="new-password" />
+              <input name="passwordConfirmation" type="password" required value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" />
             </label>
           )}
-          <button className="button primary" type="submit" disabled={pending}>
+          {passwordFields && <PasswordRules rules={rules} />}
+          <button className="button primary" type="submit" disabled={pending || (passwordFields && !rulesMet)}>
             {pending ? '처리 중…' : kind === 'reset-request' ? '재설정 링크 받기' : kind === 'reset' ? '비밀번호 저장' : titles[kind]}
           </button>
         </form>
       )}
-      {kind === 'verify' && !completed && (
+      {kind === 'verify' && !completed && (token ? (
         <>
-          <p className="muted">{token ? '이메일 주소를 확인하려면 인증을 완료해 주세요.' : '가입한 이메일에서 인증 링크를 열어 주세요.'}</p>
-          {token ? (
-            <button className="button primary" type="button" disabled={pending} onClick={() => void verify()}>
-              {pending ? '인증 중…' : '이메일 인증 완료'}
-            </button>
-          ) : authenticated && account?.emailVerified === false && (
-            <button className="button" type="button" disabled={pending} onClick={() => void resend()}>
-              {pending ? '발송 중…' : '인증 메일 다시 받기'}
-            </button>
-          )}
+          {/* 버튼 이름이 '완료'면 이미 끝난 것처럼 읽혀서 누르지 않고 창을 닫게 된다. 할 일을 이름으로 쓴다. */}
+          <p className="muted">아직 인증이 끝나지 않았어요. 아래 버튼을 누르면 이메일 인증이 완료돼요.</p>
+          <button className="button primary" type="button" disabled={pending} onClick={() => void verify()}>
+            {pending ? '인증 중…' : '이메일 인증하기'}
+          </button>
         </>
-      )}
+      ) : unverified ? (
+        <>
+          <p className="muted">
+            {account?.email ? `${account.email}(으)로` : '가입한 이메일로'} 인증 메일을 보냈어요. 메일에 있는 링크를 연 뒤 ‘이메일 인증하기’ 버튼을 눌러 주세요.
+            메일이 안 보이면 스팸함을 확인하거나 아래에서 다시 받아 주세요.
+          </p>
+          <button className="button primary" type="button" disabled={pending} onClick={() => void resend()}>
+            {pending ? '발송 중…' : '인증 메일 다시 받기'}
+          </button>
+        </>
+      ) : authenticated && account?.emailVerified === true ? (
+        <p className="muted">이미 이메일 인증을 마친 계정이에요.</p>
+      ) : !authenticated && (
+        <p className="muted">가입한 이메일에서 인증 링크를 연 뒤 ‘이메일 인증하기’ 버튼을 눌러 주세요. 인증 메일을 다시 받으려면 먼저 로그인해 주세요.</p>
+      ))}
       {kind === 'reset' && !token && !completed && (
         <p className="muted">비밀번호를 재설정하려면 이메일로 받은 링크를 열어 주세요.</p>
       )}
@@ -312,7 +376,10 @@ function AuthScreen({ kind }: { kind: AuthPageKind }) {
       {kind !== 'login' && (
         <nav className="actions auth-links" aria-label="계정 화면 이동">
           {kind === 'verify' && authenticated
-            ? <Link className="button primary" to={returnTarget} replace>계속하기</Link>
+            // 인증을 아직 안 했으면 '다시 받기'가 주 버튼이다. 인증 없이도 둘러보기는 할 수 있어 나가는 길은 남긴다.
+            ? unverified && !completed
+              ? <Link to={returnTarget} replace>나중에 하고 계속하기</Link>
+              : <Link className="button primary" to={returnTarget} replace>계속하기</Link>
             : <Link to="/login" state={returnState}>로그인으로 돌아가기</Link>}
           {kind === 'reset' && !token && !completed && <Link to="/password/reset-request">새 링크 받기</Link>}
         </nav>

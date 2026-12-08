@@ -44,3 +44,32 @@
   background: #e9f6ef;
   color: #185a3e;
 }
+
+/* 비밀번호 조건: 줄마다 충족 여부를 색과 기호로 함께 보여 준다. 아직 치지 않은 줄은 회색으로 둔다. */
+.password-rules {
+  display: grid;
+  gap: .25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: .875rem;
+  color: var(--muted);
+}
+
+.password-rules li {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+}
+
+.password-rules svg {
+  flex: none;
+}
+
+.password-rules [data-state="met"] {
+  color: #185a3e;
+}
+
+.password-rules [data-state="unmet"] {
+  color: #9e2144;
+}
