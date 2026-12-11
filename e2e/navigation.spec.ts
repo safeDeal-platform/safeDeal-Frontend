@@ -87,6 +87,23 @@ test('아직 안 되는 검색과 장바구니는 준비 중이라고 알리고,
   await expect(page.getByRole('heading', { name: '전체 매물' })).toBeVisible()
 })
 
+test('휴대폰 폭의 매물 상세에서 끝까지 내려도, 아래에 붙은 찜·채팅 줄이 맨 아래 고객센터 링크를 가리지 않는다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/listings/' + detail.publicId)
+  await expect(page.getByRole('heading', { name: '무선 헤드폰' })).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+
+  const actions = page.locator('.mp-detail-cta')
+  const support = page.getByRole('contentinfo').getByRole('link', { name: '고객센터' })
+  await expect(actions).toBeVisible()
+  const bar = (await actions.boundingBox())!
+  const link = (await support.boundingBox())!
+  // 링크의 아래쪽 끝이 찜·채팅 줄의 위쪽 끝보다 위에 있어야 손가락으로 누를 수 있다.
+  expect(Math.round(link.y + link.height)).toBeLessThanOrEqual(Math.round(bar.y))
+  await support.click({ timeout: 3000 })
+  await expect(page).toHaveURL(/\/support$/)
+})
+
 test('로그인 후 같은 매물에서 찜을 추가하고 해제한다', async ({ page }) => {
   const id = detail.publicId
   let favorited = false

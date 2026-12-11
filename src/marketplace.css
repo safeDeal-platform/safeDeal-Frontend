@@ -237,6 +237,8 @@ small.mp-error { font-weight: 500; }
   /* 찜·채팅은 스크롤해도 엄지 닿는 자리에 남긴다(아래 메뉴 바로 위). */
   .mp-detail-cta { position: fixed; inset: auto 0 calc(var(--tabbar) + env(safe-area-inset-bottom)); z-index: 25; padding: 10px 16px; border-top: 1px solid var(--line); background: rgb(255 255 255 / 97%); backdrop-filter: blur(10px); }
   .page:has(.mp-detail-cta) { padding-bottom: 120px; }
+  /* 끝까지 내리면 이 줄 아래에 깔리는 것은 본문이 아니라 맨 아래 안내(고객센터 링크)다. 줄 높이(73px)만큼 더 띄운다. */
+  .has-tabbar:has(.mp-detail-cta) .site-footer { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 73px); }
   .mp-owner-actions { grid-template-columns: 1fr 1fr; }
   .mp-owner-actions .button.primary { grid-column: 1 / -1; }
   .mp-owner-actions .button { width: 100%; }

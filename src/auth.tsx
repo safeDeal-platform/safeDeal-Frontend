@@ -20,18 +20,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     };
     restore();
-    // 메일의 인증 링크는 새 탭에서 열린다. 이 탭으로 돌아왔을 때 인증 대기 중이면 서버에 다시 물어본다.
-    const recheck = () => { if (document.visibilityState === 'visible') void authSession.recheckVerification(); };
+    // 메일의 인증 링크는 새 탭에서 열린다. 이 탭을 떠났다가 돌아왔을 때 인증 대기 중이면 서버에 다시 물어본다.
+    // 돌아올 때 브라우저는 focus와 visibilitychange를 함께 보낸다. 한 번 돌아온 것은 한 번만 묻도록, 떠났는지를 적어 둔다.
+    let away = document.visibilityState !== 'visible';
+    const leave = () => { away = true; };
+    const comeBack = () => {
+      if (document.visibilityState !== 'visible') { away = true; return; }
+      if (!away) return;
+      away = false;
+      void authSession.recheckVerification();
+    };
     // Retry a restore that failed on the network once the tab regains focus or connectivity.
     window.addEventListener('online', restore);
     window.addEventListener('focus', restore);
-    window.addEventListener('focus', recheck);
-    document.addEventListener('visibilitychange', recheck);
+    window.addEventListener('blur', leave);
+    window.addEventListener('focus', comeBack);
+    document.addEventListener('visibilitychange', comeBack);
     return () => {
       window.removeEventListener('online', restore);
       window.removeEventListener('focus', restore);
-      window.removeEventListener('focus', recheck);
-      document.removeEventListener('visibilitychange', recheck);
+      window.removeEventListener('blur', leave);
+      window.removeEventListener('focus', comeBack);
+      document.removeEventListener('visibilitychange', comeBack);
     };
   }, []);
 

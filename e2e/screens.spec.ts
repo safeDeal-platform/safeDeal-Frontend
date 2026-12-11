@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 // 판매자·찜 수·찜 여부는 백엔드 #54 응답 모양 그대로, 사진·검증 배지는 아직 보내지 않는 필드를 보냈을 때의 화면을 확인한다.
 const me = { publicId: '01JSELLER00000000000000001', nickname: '안전거래러', role: 'USER', emailVerified: true, trustScore: 50, accessToken: 'test-access', expiresIn: 900 }
@@ -400,6 +401,13 @@ test('이메일 인증 직후 내 정보를 다시 못 읽어도 다시 불러�
   await expect(page.getByRole('button', { name: '다시 불러오기' })).toHaveCount(0)
 })
 
+// 다른 탭(또는 다른 창)에 다녀오는 것을 흉내 낸다. 돌아올 때 브라우저는 focus와 visibilitychange를 함께 보낸다.
+const leaveAndReturn = (page: Page) => page.evaluate(() => {
+  window.dispatchEvent(new Event('blur'))
+  window.dispatchEvent(new Event('focus'))
+  document.dispatchEvent(new Event('visibilitychange'))
+})
+
 test('다른 탭에서 이메일 인증을 마치고 돌아오면, 새로고침하지 않아도 인증 대기 안내가 사라진다', async ({ page }) => {
   // 서버가 아는 인증 상태. 메일의 링크는 보통 새 탭에서 열리므로, 이 탭은 인증이 끝난 줄 모른다.
   let verifiedOnServer = false
@@ -421,22 +429,62 @@ test('다른 탭에서 이메일 인증을 마치고 돌아오면, 새로고침�
   await expect(page.getByText(/이메일 인증 대기/)).toBeVisible()
 
   // 아직 인증하지 않고 탭만 다녀오면 그대로 대기다.
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  await expect.poll(() => profileReads).toBeGreaterThan(0)
+  await leaveAndReturn(page)
+  await expect.poll(() => profileReads).toBe(1)
   await expect(resend).toBeVisible()
+  // 돌아올 때 브라우저는 신호를 두 개(focus, visibilitychange) 보낸다. 한 번 돌아온 것은 한 번만 묻는다.
+  await page.waitForTimeout(300)
+  expect(profileReads).toBe(1)
 
-  // 다른 탭에서 인증을 마친 뒤 이 탭으로 돌아온다.
+  // 다른 탭에서 인증을 마친 뒤 이 탭으로 돌아온다. 한 번 돌아오는 것으로 충분해야 한다.
   verifiedOnServer = true
-  // 앞선 확인의 답이 아직 오는 중이면 겹쳐 보내지 않으므로, 돌아오기를 될 때까지 되풀이한다.
-  await expect(async () => {
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-    await expect(page.getByText(/이메일 인증 완료/)).toBeVisible({ timeout: 500 })
-  }).toPass()
+  await leaveAndReturn(page)
+  await expect(page.getByText(/이메일 인증 완료/)).toBeVisible()
   await expect(resend).toHaveCount(0)
 
   // 인증이 끝난 계정은 탭으로 돌아올 때마다 내 정보를 다시 읽지 않는다.
   const readsAfterVerified = profileReads
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await leaveAndReturn(page)
   await page.waitForTimeout(300)
   expect(profileReads).toBe(readsAfterVerified)
+})
+
+test('앞선 확인의 답을 기다리는 사이에 인증을 마치고 돌아와도, 그 답이 온 뒤 한 번 더 확인해 인증 완료로 바뀐다', async ({ page }) => {
+  let verifiedOnServer = false
+  let profileReads = 0
+  // 첫 질문의 답을 붙잡아 둔다: 지하철처럼 느린 인터넷.
+  let releaseFirst = () => {}
+  const firstHeld = new Promise<void>((resolve) => { releaseFirst = resolve })
+  await page.route('**/api/auth/login', (route) => route.fulfill({ json: { success: true, data: { ...me, emailVerified: false } } }))
+  await page.route((url) => url.pathname === '/api/users/me', async (route) => {
+    profileReads++
+    // 답의 내용은 질문이 서버에 도착한 순간의 기록으로 정해진다.
+    const answer = { ...profile, emailVerified: verifiedOnServer }
+    if (profileReads === 1) await firstHeld
+    await route.fulfill({ json: { success: true, data: answer } })
+  })
+
+  await page.goto('/login')
+  await page.getByLabel('이메일').fill('seller@example.test')
+  await page.getByLabel('비밀번호', { exact: true }).fill('safe-password')
+  await page.getByRole('button', { name: '로그인', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await page.evaluate(() => { window.history.pushState({}, '', '/account'); window.dispatchEvent(new PopStateEvent('popstate')) })
+  const resend = page.getByRole('button', { name: '인증 메일 다시 받기' })
+  await expect(resend).toBeVisible()
+
+  // 1) 탭을 다녀온다 → 첫 질문이 나가고 답이 오지 않는다(서버 기록: 아직 인증 안 됨).
+  await leaveAndReturn(page)
+  await expect.poll(() => profileReads).toBe(1)
+  // 2) 그 사이 다른 탭에서 인증을 마치고 다시 돌아온다. 답을 기다리는 중이라 겹쳐 보내지는 않는다.
+  verifiedOnServer = true
+  await leaveAndReturn(page)
+  await page.waitForTimeout(200)
+  expect(profileReads).toBe(1)
+  // 3) 첫 질문의 답('아직')이 이제야 도착한다.
+  releaseFirst()
+  // 돌아온 것을 잊어버리면 여기서 '인증 대기'로 굳는다. 한 번 더 물어 '인증 완료'가 되어야 한다.
+  await expect(page.getByText(/이메일 인증 완료/)).toBeVisible()
+  await expect(resend).toHaveCount(0)
+  expect(profileReads).toBe(2)
 })

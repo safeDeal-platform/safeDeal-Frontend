@@ -413,3 +413,64 @@ test('a 403 on the profile that is not a suspension keeps the session and offers
   assert.equal(session.getSnapshot().restricted, false);
   assert.equal(session.getSnapshot().profileError, true);
 });
+
+test('a recheck asked for while one is pending runs once more after the stale answer', async () => {
+  const session = await freshSession();
+  const first = deferred();
+  let reads = 0;
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    if (url === '/api/auth/login') return json({ ...loginAccount, emailVerified: false });
+    // 첫 답은 인증 전에 보낸 질문의 답이라 '아직'이다. 그 뒤의 질문에는 '인증됨'이 온다.
+    if (url === '/api/users/me') return ++reads === 1 ? first.promise : json({ ...signedInProfile, emailVerified: true });
+    return json(undefined);
+  });
+
+  await session.login('seller@example.test', 'safe-pass');
+  const pending = session.recheckVerification();
+  await vi.waitFor(() => assert.equal(reads, 1));
+  // 답을 기다리는 사이 사용자가 다른 탭에서 인증을 마치고 돌아왔다. 겹쳐 보내지는 않는다.
+  await session.recheckVerification();
+  assert.equal(reads, 1);
+  first.resolve(json({ ...signedInProfile, emailVerified: false }));
+  await pending;
+  assert.equal(reads, 2);
+  assert.equal(session.getSnapshot().account?.emailVerified, true);
+});
+
+test('a recheck that nobody asked for again does not repeat itself', async () => {
+  const session = await freshSession();
+  let reads = 0;
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    if (url === '/api/auth/login') return json({ ...loginAccount, emailVerified: false });
+    if (url === '/api/users/me') { reads++; return json({ ...signedInProfile, emailVerified: false }); }
+    return json(undefined);
+  });
+
+  await session.login('seller@example.test', 'safe-pass');
+  await session.recheckVerification();
+  assert.equal(reads, 1);
+  assert.equal(session.getSnapshot().account?.emailVerified, false);
+});
+
+test('an older profile answer cannot undo a verification the recheck already showed', async () => {
+  const session = await freshSession();
+  const first = deferred();
+  let reads = 0;
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    if (url === '/api/auth/login') return json({ ...loginAccount, emailVerified: false });
+    if (url === '/api/users/me') return ++reads === 1 ? first.promise : json({ ...signedInProfile, emailVerified: true });
+    return json(undefined);
+  });
+
+  await session.login('seller@example.test', 'safe-pass');
+  // 인증 전에 보낸 '내 정보' 조회가 아직 답을 기다린다.
+  const older = session.reloadProfile();
+  await vi.waitFor(() => assert.equal(reads, 1));
+  await session.recheckVerification();
+  assert.equal(session.getSnapshot().account?.emailVerified, true);
+  // 늦게 도착한 옛 답('아직')이 방금 보여 준 '인증 완료'를 되돌리면 안 된다.
+  first.resolve(json({ ...signedInProfile, emailVerified: false }));
+  await older;
+  assert.equal(session.getSnapshot().account?.emailVerified, true);
+  assert.equal(session.getSnapshot().profileError, false);
+});
