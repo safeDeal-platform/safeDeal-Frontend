@@ -1,251 +1,129 @@
-.service-page {
-  display: grid;
-  gap: 1.2rem;
-}
+.service-page { display: grid; gap: 18px; }
+.service-page > .page-heading { margin-bottom: 2px; }
+.service-small { font-size: .875rem; }
 
-.service-heading {
-  display: grid;
-  gap: .4rem;
-}
-
-.service-account { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
-.service-avatar { display: grid; place-items: center; flex: none; width: 60px; height: 60px; border-radius: 50%; background: var(--tint); color: var(--accent); font-size: 22px; font-weight: 800; }
-.service-account-name { display: grid; flex: 1 1 260px; gap: 2px; }
-.service-account-name :is(h1, p) { margin: 0; }
-.service-account-name h1 { font-size: 26px; letter-spacing: -.05em; }
+/* 마이페이지 머리 */
+.service-account { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 20px; }
+.service-avatar { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(140deg, #6552cf, var(--accent-strong)); color: #fff; font-size: 1.5rem; font-weight: 800; }
+.service-account-name { display: grid; flex: 1 1 260px; gap: 2px; min-width: 0; }
+.service-account-name h1 { font-size: 1.5rem; overflow-wrap: anywhere; }
+.service-account-name p { overflow-wrap: anywhere; font-size: .9375rem; }
 .service-account-stats { display: flex; gap: 10px; margin: 0; }
-.service-account-stats div { padding: 12px 16px; border-radius: 12px; background: #f7f6fc; }
-.service-account-stats dt { color: var(--muted); font-size: 12px; }
-.service-account-stats dd { margin: 0; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
-
-.service-heading h1,
-.service-panel h2,
-.service-panel h3,
-.service-panel p {
-  margin: 0;
-}
-
-.service-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(14rem, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.service-chat-grid {
-  grid-template-columns: minmax(12rem, .8fr) minmax(0, 1.9fr);
-}
-
-.service-panel {
-  min-width: 0;
-  display: grid;
-  align-content: start;
-  gap: 1rem;
-}
-
-.service-panel > .button {
-  justify-self: start;
-}
-
-.service-row,
-.service-tabs,
-.service-feedback {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .7rem;
-}
-
-.service-row {
-  justify-content: space-between;
-}
-
-.service-tabs button[aria-pressed='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--tint);
-}
-
-.service-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(8rem, 1fr);
-  gap: .8rem;
-}
-
-.service-fields label {
-  min-width: 0;
-  display: grid;
-  gap: .35rem;
-  font-weight: 600;
-}
-
-.service-fields select,
-.service-chat-compose input {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-}
-
-.service-price-result {
-  display: grid;
-  gap: .85rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-}
-
-.service-price-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .7rem;
-  margin: 0;
-}
-
-.service-price-metrics > div {
-  min-width: 0;
-  border-radius: .7rem;
-  background: #f6f3ff;
-  padding: .8rem;
-}
-
-.service-price-metrics dt {
-  color: #5a526c;
-  font-size: .86rem;
-}
-
-.service-price-metrics dd {
-  margin: .25rem 0 0;
-  font-size: 1.06rem;
-  font-weight: 750;
-  overflow-wrap: anywhere;
-}
-
-.service-badge {
-  display: inline-block;
-  vertical-align: middle;
-  white-space: nowrap;
-  color: var(--accent);
-  background: var(--tint);
-  border-radius: 999px;
-  padding: .15rem .55rem;
-  font-size: .77rem;
-  font-weight: 650;
-}
-
-.service-notice,
-.service-feedback {
-  padding: .8rem;
-  border: 1px solid #e6defb;
-  border-radius: .7rem;
-  background: #f7f4ff;
-}
-
-.service-illustration {
-  width: 2.4rem;
-  height: 2.4rem;
-  color: var(--accent);
-}
-
-.service-empty {
-  min-height: 10rem;
-  display: grid;
-  justify-items: start;
-  align-content: center;
-  gap: .7rem;
-}
-
-.service-empty > svg {
-  width: 2rem;
-  height: 2rem;
-  color: var(--accent);
-}
-
-.service-notifications {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.service-notifications li {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: .8rem;
-  padding: .9rem 0;
-  border-top: 1px solid var(--line);
-}
-
-.service-notifications p,
-.service-notifications time {
-  display: block;
-  margin-top: .25rem;
-}
-
-.service-notifications h3 {
-  font-size: 1rem;
-}
-
-.service-chat {
-  min-height: 21rem;
-}
-
-.service-chat-listing {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: .4rem 1rem;
-  padding: .75rem .85rem;
-  border: 1px solid var(--line);
-  border-radius: .7rem;
-  background: #faf8ff;
-  color: inherit;
-  text-decoration: none;
-}
-
-.service-chat-listing:hover {
-  border-color: var(--accent);
-}
-
-.service-chat-controls {
-  display: grid;
-  gap: .65rem;
-  margin-top: auto;
-}
-
-.service-chat-compose {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: .5rem;
-}
-
-.service-help details {
-  border-top: 1px solid var(--line);
-  padding: .8rem 0;
-}
-
-.service-help details > :not(summary) {
-  margin-top: .55rem;
-}
-
-.service-help summary {
-  cursor: pointer;
-  font-weight: 650;
-}
-
-.service-help details a {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-@media (max-width: 680px) {
-  .service-grid,
-  .service-fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .service-price-metrics {
-    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-  }
-}
-
+.service-account-stats > div { display: grid; gap: 2px; min-width: 168px; padding: 12px 16px; border-radius: var(--radius); background: var(--surface-soft); }
+.service-account-stats dt { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: .8125rem; }
+.service-account-stats dd { font-size: 1.375rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.service-account-stats dd .muted { font-size: .875rem; font-weight: 500; }
+.service-meter { display: block; overflow: hidden; height: 6px; margin-top: 4px; border-radius: 999px; background: #e3e0ee; }
+.service-meter span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #7a67e0, var(--accent)); }
+.service-verify { align-items: center; padding: 16px 18px; }
+.service-verify > svg { align-self: flex-start; }
+.service-verify-sent { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; color: var(--success); font-weight: 650; }
+.service-verify-error { margin-top: 4px; color: var(--danger); font-weight: 650; }
 .service-logout { display: grid; justify-items: center; gap: 10px; padding-top: 4px; }
+
+/* 마이페이지 탭: 밑줄형. 좁으면 가로로 민다. */
+.service-tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.service-tabs::-webkit-scrollbar { display: none; }
+.service-tabs button { position: relative; display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 46px; padding: 0 14px; border: 0; background: transparent; color: var(--muted); font-size: .9375rem; font-weight: 600; white-space: nowrap; transition: color .15s; }
+.service-tabs button:hover { color: var(--ink); }
+.service-tabs button[aria-pressed="true"] { color: var(--accent); font-weight: 700; }
+.service-tabs button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 8px -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--accent); }
+.service-tabs button:focus-visible { outline-offset: -2px; }
+
+.service-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(15rem, 1fr); align-items: start; gap: 18px; }
+.service-chat-grid { grid-template-columns: minmax(14rem, .75fr) minmax(0, 1.9fr); }
+.service-panel { display: grid; align-content: start; gap: 16px; min-width: 0; }
+.service-panel > .button { justify-self: start; }
+.service-panel > h2 { display: flex; align-items: center; gap: 8px; font-size: 1.125rem; }
+.service-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.service-row h2 { display: flex; align-items: center; gap: 8px; font-size: 1.125rem; }
+.service-soon { min-height: 220px; border: 0; padding: 28px 16px; }
+.service-illustration { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--tint); color: var(--accent); }
+.service-tips { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: .9375rem; }
+.service-tips strong { display: block; color: var(--ink); font-size: .875rem; }
+
+/* 시세 */
+.service-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(8rem, 1fr); gap: 12px; }
+.service-price-result { display: grid; gap: 16px; padding-top: 18px; border-top: 1px solid var(--line); }
+.service-price-result h2 { font-size: 1.25rem; }
+.service-price-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.service-price-metrics > div { min-width: 0; padding: 14px 16px; border-radius: var(--radius); background: var(--surface-soft); }
+.service-price-metrics > div.is-main { background: var(--tint); }
+.service-price-metrics dt { color: var(--muted); font-size: .8125rem; }
+.service-price-metrics dd { margin-top: 2px; overflow-wrap: anywhere; font-size: 1.1875rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.service-price-metrics .is-main dd { color: var(--accent-strong); }
+.service-price-range { display: grid; gap: 6px; }
+.service-price-track { position: relative; display: block; height: 8px; border-radius: 999px; background: linear-gradient(90deg, #d9d2f7, #8f7fe6); }
+.service-price-dot { position: absolute; top: 50%; width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: var(--accent); box-shadow: 0 1px 4px rgb(28 26 39 / 30%); transform: translate(-50%, -50%); }
+.service-price-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: .75rem; }
+
+/* 프로필 표 */
+.service-profile { display: grid; margin: 0; border: 1px solid var(--line); border-radius: var(--radius); }
+.service-profile > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 12px; padding: 13px 16px; }
+.service-profile > div + div { border-top: 1px solid var(--line); }
+.service-profile dt { color: var(--muted); font-size: .9375rem; }
+.service-profile dd { overflow-wrap: anywhere; font-weight: 600; }
+
+/* 알림 목록 */
+.service-notifications { display: grid; margin: 0; padding: 0; list-style: none; }
+.service-notifications li { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 12px; padding: 16px 4px; border-top: 1px solid var(--line); }
+.service-notifications li.is-unread { margin-inline: -12px; padding-inline: 16px; border-radius: var(--radius); border-top-color: transparent; background: #f8f6ff; }
+.service-notifications li.is-unread + li { border-top-color: transparent; }
+.service-notification-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--tint); color: var(--accent); }
+.service-notification-body { display: grid; flex: 1 1 240px; gap: 2px; min-width: 0; }
+.service-notification-body h3 { font-size: .9375rem; font-weight: 700; }
+.service-notification-body p { color: var(--ink-soft); font-size: .9375rem; overflow-wrap: anywhere; }
+.service-notification-body time { font-size: .8125rem; }
+.service-notifications .actions { align-self: center; }
+
+/* 채팅 */
+.service-chat { display: flex; flex-direction: column; min-height: 30rem; }
+.service-chat-empty { flex: 1; }
+.service-chat-room, .service-chat-listing { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); color: inherit; }
+.service-chat-room { border-color: var(--tint-strong); background: #f8f6ff; }
+.service-chat-room > span:last-child, .service-chat-listing > span:nth-child(2) { display: grid; flex: 1; min-width: 0; line-height: 1.4; }
+.service-chat-room strong, .service-chat-listing strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9375rem; }
+.service-chat-listing { background: var(--surface-soft); transition: border-color .15s; }
+.service-chat-listing:hover { border-color: var(--accent); }
+.service-chat-listing small { font-weight: 700; }
+.service-chat-listing > svg { flex: none; color: var(--muted); }
+.service-chat-controls { display: grid; gap: 10px; }
+.service-chat-compose { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+.service-chat-compose input { width: 100%; border-radius: 999px; }
+.service-chat-compose .button:first-child { width: 46px; min-height: 46px; padding: 0; border-radius: 50%; }
+.service-chat-compose .button.primary { min-height: 46px; border-radius: 999px; }
+
+/* 고객센터 */
+.service-help-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.service-help-card { display: grid; gap: 2px; padding: 18px; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.service-help-card:hover { border-color: #c5bced; box-shadow: var(--shadow); transform: translateY(-2px); }
+.service-help-card svg { margin-bottom: 8px; color: var(--accent); }
+.service-help-card span { color: var(--muted); font-size: .875rem; }
+.service-help { gap: 0; }
+.service-help > h2 { margin-bottom: 12px; }
+.service-help > h2 svg { color: var(--accent); }
+.service-help details { border-top: 1px solid var(--line); }
+.service-help summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 2px; font-weight: 650; cursor: pointer; list-style: none; }
+.service-help summary::-webkit-details-marker { display: none; }
+.service-help summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 6px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; }
+.service-help details[open] summary::after { transform: rotate(-135deg); }
+.service-help summary:hover { color: var(--accent); }
+.service-help details > :not(summary) { margin: 0 2px 16px; color: var(--ink-soft); }
+.service-help details > p + a { display: inline-block; margin-top: -8px; }
+
+@media (max-width: 760px) {
+  .service-grid, .service-fields { grid-template-columns: minmax(0, 1fr); }
+  /* 탭이 화면보다 길면 오른쪽 끝을 흐리게 해 더 있다는 걸 알린다. */
+  .service-tabs { margin-right: -16px; padding-right: 28px; mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+  .service-chat-grid.has-room .service-chat-list { display: none; }
+  .service-chat { min-height: 24rem; }
+  .service-account { gap: 14px; }
+  .service-avatar { width: 54px; height: 54px; font-size: 1.25rem; }
+  .service-account-stats, .service-account-stats > div { width: 100%; }
+  .service-verify .callout-actions, .service-verify .callout-actions .button { width: 100%; }
+  .service-price-metrics { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .service-price-metrics > .is-main { grid-column: 1 / -1; }
+  .service-help-cards { grid-template-columns: minmax(0, 1fr); }
+  .service-notifications .actions { width: 100%; padding-left: 50px; }
+  .service-profile > div { grid-template-columns: 6rem minmax(0, 1fr); }
+}

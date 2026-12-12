@@ -65,7 +65,7 @@ test('API 매물 상세에서 시세를 보고 이전 상세로 돌아온다', a
   await expect(page.getByRole('heading', { name: '무선 헤드폰' })).toBeVisible()
 })
 
-test('아직 안 되는 검색은 준비 중이라고 알리고 상품군 바로가기를 보여 주며, 장바구니는 대기 상태를 알린다', async ({ page }) => {
+test('아직 안 되는 검색과 장바구니는 준비 중이라고 알리고, 지금 되는 길을 함께 보여 준다', async ({ page }) => {
   await page.goto('/')
   // 검색칸을 누르면 글자를 받는 척하지 않고, 준비 중이라는 안내와 상품군 바로가기를 연다.
   const search = page.getByRole('searchbox', { name: '매물 검색' })
@@ -78,7 +78,30 @@ test('아직 안 되는 검색은 준비 중이라고 알리고 상품군 바로
 
   await page.getByRole('link', { name: '장바구니' }).click()
   await expect(page.getByRole('heading', { name: '장바구니' })).toBeVisible()
-  await expect(page.getByRole('main').getByText(/연동 예정/).first()).toBeVisible()
+  // 닫힌 검색 안내에도 '준비 중'이 있으므로 본문 안에서만 찾는다.
+  const main = page.getByRole('main')
+  await expect(main.getByText(/준비 중/).first()).toBeVisible()
+  // 개발 용어('연동 예정', 'API')는 사용자 화면에 쓰지 않는다.
+  await expect(page.getByText(/연동 예정|API/)).toHaveCount(0)
+  await main.getByRole('link', { name: '매물 둘러보기' }).click()
+  await expect(page.getByRole('heading', { name: '전체 매물' })).toBeVisible()
+})
+
+test('휴대폰 폭의 매물 상세에서 끝까지 내려도, 아래에 붙은 찜·채팅 줄이 맨 아래 고객센터 링크를 가리지 않는다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/listings/' + detail.publicId)
+  await expect(page.getByRole('heading', { name: '무선 헤드폰' })).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+
+  const actions = page.locator('.mp-detail-cta')
+  const support = page.getByRole('contentinfo').getByRole('link', { name: '고객센터' })
+  await expect(actions).toBeVisible()
+  const bar = (await actions.boundingBox())!
+  const link = (await support.boundingBox())!
+  // 링크의 아래쪽 끝이 찜·채팅 줄의 위쪽 끝보다 위에 있어야 손가락으로 누를 수 있다.
+  expect(Math.round(link.y + link.height)).toBeLessThanOrEqual(Math.round(bar.y))
+  await support.click({ timeout: 3000 })
+  await expect(page).toHaveURL(/\/support$/)
 })
 
 test('로그인 후 같은 매물에서 찜을 추가하고 해제한다', async ({ page }) => {

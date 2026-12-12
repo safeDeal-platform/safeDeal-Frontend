@@ -187,6 +187,9 @@ let sessionWork: Promise<unknown> = Promise.resolve();
 let restoreUnresolved = false;
 // 내 정보 조회 순번. 늦게 도착한 옛 응답이 최신 응답을 덮지 않게 한다.
 let profileTicket = 0;
+let recheckingVerification = false;
+// 인증 재확인의 답을 기다리는 사이에 재확인을 또 요청받았는지.
+let recheckAskedAgain = false;
 const RESTORE_RETRY_DELAYS_MS = [500, 1500];
 const authListeners = new Set<() => void>();
 
@@ -409,6 +412,43 @@ export const authSession = {
   },
   /** 마이페이지의 '다시 불러오기'. 로그인 상태가 아니면 아무것도 하지 않는다. */
   reloadProfile: () => loadProfile(),
+  /**
+   * 이메일 인증 대기 중인 계정만, 서버에서 인증이 끝났는지 조용히 다시 확인한다.
+   * 메일의 인증 링크는 보통 새 탭(또는 휴대폰)에서 열려서, 원래 탭은 인증이 끝난 것을 모른다.
+   * - 인증이 끝난 계정·로그아웃 상태에서는 아무 요청도 보내지 않는다.
+   * - 실패해도 화면을 바꾸지 않는다. 사용자가 누른 일이 아니라서 오류를 띄울 이유가 없고, 다음에 돌아올 때 다시 본다.
+   * - 답을 기다리는 사이 로그아웃·다른 계정 로그인이 끼면 그 답은 버린다.
+   */
+  async recheckVerification() {
+    if (!accessToken || authState.account?.emailVerified !== false) return;
+    // 답을 기다리는 중이면 겹쳐 보내지 않는다. 대신 "또 물어 달라"고만 적어 둔다.
+    // 기다리는 답은 지금보다 앞선 때의 기록이라, 그 사이에 끝난 인증을 담고 있지 않을 수 있다.
+    if (recheckingVerification) {
+      recheckAskedAgain = true;
+      return;
+    }
+    const version = sessionVersion;
+    recheckingVerification = true;
+    try {
+      do {
+        recheckAskedAgain = false;
+        const me = await request<MyProfile>('/api/users/me');
+        if (version !== sessionVersion || !accessToken) return;
+        if (me.emailVerified) {
+          // 인증은 되돌아가지 않는다. 아직 오고 있는 더 오래된 내 정보 답('아직')이 이것을 덮지 못하게 순번을 올린다.
+          profileTicket++;
+          publishSession(accessToken, { ...authState.account, ...me });
+          return;
+        }
+        // '아직'이라는 답을 받았다. 기다리는 사이 또 물어 달라는 요청이 있었고 여전히 인증 대기면 한 번 더 묻는다.
+      } while (recheckAskedAgain && authState.account?.emailVerified === false);
+    } catch {
+      // 조용히 넘어간다.
+    } finally {
+      recheckingVerification = false;
+      recheckAskedAgain = false;
+    }
+  },
   resend: () => request<void>('/api/auth/email/verify/resend', json('POST')),
   requestReset: (email: string) =>
     send<void>('/api/auth/password/reset-request', json('POST', { email }), null),

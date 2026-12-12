@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Siren } from 'lucide-react'
+import { BadgeCheck, Siren } from 'lucide-react'
 import { api, ApiError } from './api'
 import type { ListingReportReason, ReportReceipt } from './api'
 import { useAuth } from './auth'
@@ -96,10 +96,10 @@ export function ListingReport({ listingId }: { listingId: string }) {
 
   if (step.kind === 'sent') {
     return <div className="mp-report panel" role="status">
-      <strong>신고를 접수했어요</strong>
+      <strong className="mp-report-done"><BadgeCheck size={18} aria-hidden="true" /> 신고를 접수했어요</strong>
       <p className="muted">{time.format(new Date(step.receipt.receivedAt))} 접수 · 운영팀이 확인한 뒤 조치해요.</p>
       <div className="actions">
-        <button type="button" className="button" disabled={busy} onClick={() => void cancel(step.receipt.reportId)}>
+        <button type="button" className="button sm" disabled={busy} onClick={() => void cancel(step.receipt.reportId)}>
           {busy ? '취소하는 중' : '신고 취소'}
         </button>
       </div>
@@ -134,7 +134,7 @@ export function ListingReport({ listingId }: { listingId: string }) {
   return <div className="mp-report-entry">
     {step.notice && <p className="mp-note" role="status">{step.notice}</p>}
     <button type="button" className="button mp-report-open" disabled={!auth.ready} onClick={open}>
-      <Siren size={16} aria-hidden="true" /> 이 매물 신고하기
+      <Siren size={15} aria-hidden="true" /> 이 매물 신고하기
     </button>
   </div>
 }
