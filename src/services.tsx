@@ -8,6 +8,7 @@ import {
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, authSession, type NotificationItem, type PriceStatistics } from './api'
 import { ProfileLoadState, feedback, useAuth } from './auth'
+import { MyListingsPanel } from './my-listings'
 import { timeAgo, useNarrowScreen } from './screen'
 import './services.css'
 
@@ -369,14 +370,7 @@ export function AccountPage() {
         ))}
       </nav>
       {selected.value === 'alerts' && <NotificationPanel />}
-      {selected.value === 'selling' && (
-        <section className="panel service-panel"><h2>판매 관리</h2>
-          <ComingSoon icon={<Store size={26} aria-hidden="true" />} title="내 매물 목록은 준비 중이에요"
-            action={<Link className="button primary" to="/sell"><Plus size={16} aria-hidden="true" />매물 등록 화면</Link>}>
-            판매 중인 매물과 판매 상태를 한곳에서 관리할 수 있게 준비하고 있어요. 지금은 매물 등록 화면에서 판매 정보를 작성해 둘 수 있어요.
-          </ComingSoon>
-        </section>
-      )}
+      {selected.value === 'selling' && <MyListingsPanel />}
       {selected.value === 'orders' && (
         <section className="panel service-panel"><h2>주문·거래</h2>
           <ComingSoon icon={<ReceiptText size={26} aria-hidden="true" />} title="주문·배송 내역은 준비 중이에요"

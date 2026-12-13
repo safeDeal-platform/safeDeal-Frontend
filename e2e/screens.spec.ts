@@ -20,6 +20,8 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/auth/login', (route) => route.fulfill({ json: { success: true, data: me } }))
   // 목록 요청이 401로 떨어지면 앱이 세션을 끝내므로, 기본은 빈 목록으로 응답한다.
   await page.route((url) => url.pathname === '/api/listings', (route) => route.fulfill({ json: { success: true, data: { items: [], nextCursor: null, hasNext: false } } }))
+  // 마이페이지 판매 관리 탭도 내 매물 목록을 부른다. 같은 이유로 빈 목록을 준다.
+  await page.route((url) => url.pathname === '/api/users/me/listings', (route) => route.fulfill({ json: { success: true, data: { items: [], nextCursor: null, hasNext: false } } }))
 })
 
 test('목록 카드는 서버가 준 썸네일과 검증 배지를 보여 주고, 없으면 배지를 만들어 내지 않는다', async ({ page }) => {

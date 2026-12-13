@@ -127,3 +127,19 @@
   .service-notifications .actions { width: 100%; padding-left: 50px; }
   .service-profile > div { grid-template-columns: 6rem minmax(0, 1fr); }
 }
+
+/* 마이페이지 판매 관리: 내 매물 목록 */
+.my-listing-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.my-listing-tabs::-webkit-scrollbar { display: none; }
+.my-listings { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.my-listing { display: grid; gap: 8px; padding: 14px 2px; border-bottom: 1px solid var(--line); }
+.my-listing-main { display: grid; gap: 3px; min-width: 0; color: inherit; }
+a.my-listing-main:hover .my-listing-title { color: var(--accent); }
+.my-listing-title { overflow: hidden; color: var(--ink); font-size: 1rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.my-listing-price { color: var(--ink); font-weight: 700; }
+.my-listing-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--muted); font-size: .8125rem; }
+.my-listing-note { color: var(--muted); font-size: .875rem; }
+.my-listing-revert { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .8125rem; }
+.my-listing-error { color: #8f1f18; font-size: .875rem; }
+.my-listing-failure { display: grid; gap: 10px; justify-items: start; }
+.my-listing-more { justify-self: center; }
