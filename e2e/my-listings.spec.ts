@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test'
 import type { Page, Route } from '@playwright/test'
 
-// 마이페이지 판매 관리: GET /api/users/me/listings?status=&cursor=&size= (백엔드 #61).
-// 상태 탭을 바꾸면 커서를 비우고 첫 페이지부터, revertibleUntil이 있을 때만 판매완료 되돌리기.
 const sellerId = '01JSELLER00000000000000001'
 const profile = { publicId: sellerId, email: 'seller@example.test', nickname: '안전거래러', emailVerified: true, trustScore: 50, createdAt: '2026-08-01T00:00:00Z' }
-const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-const yesterday = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+const fixedNow = new Date('2026-12-14T09:00:00Z')
+const tomorrow = new Date(fixedNow.getTime() + 24 * 60 * 60 * 1000).toISOString()
+const yesterday = new Date(fixedNow.getTime() - 60 * 60 * 1000).toISOString()
 
 type Item = {
   publicId: string; title: string; price: number; status: string; soldSource: string | null; viewCount: number
@@ -21,6 +20,7 @@ const fail = (status: number, code: string, message: string) => ({ status, json:
 type Reply = Parameters<Route['fulfill']>[0]
 
 test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: fixedNow })
   await page.route('**/api/**', (route) => route.fulfill(fail(401, 'C005', '로그인이 필요합니다.')))
   await page.route('**/api/notifications/unread-count', (route) => route.fulfill({ json: { success: true, data: { unreadCount: 0 } } }))
   await page.route('**/api/notifications', (route) => route.fulfill({ json: { success: true, data: { items: [], latestId: null } } }))
@@ -28,7 +28,6 @@ test.beforeEach(async ({ page }) => {
   await page.route((url) => url.pathname === '/api/users/me', (route) => route.fulfill({ json: { success: true, data: profile } }))
 })
 
-/** 내 매물 목록 서버 흉내. reply가 요청 주소(URL)를 보고 응답을 정한다. 받은 주소는 urls에 쌓인다. */
 async function serveMine(page: Page, reply: (url: URL, index: number) => Reply | Promise<Reply>) {
   const urls: URL[] = []
   await page.route((url) => url.pathname === '/api/users/me/listings', async (route) => {
@@ -40,6 +39,8 @@ async function serveMine(page: Page, reply: (url: URL, index: number) => Reply |
 }
 
 const selling = (page: Page) => page.getByRole('region', { name: '판매 관리' })
+const titles = (page: Page) => selling(page).locator('.my-listing-title')
+const nextFrame = (page: Page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))))
 
 test('판매 관리를 열면 상태 없이 20개를 부르고, 제목·가격·상태·조회·찜 수를 보여 준다', async ({ page }) => {
   const urls = await serveMine(page, () => page1([item('lst_a', '아이폰 15', 'ACTIVE'), item('lst_b', '원목 책상', 'SOLD', { price: 80000, soldSource: 'PAYMENT' })]))
@@ -93,8 +94,7 @@ test('상태 탭을 바꾸면 옛 커서와 옛 목록을 버리고 그 상태�
   await expect(selling(page).getByText('두 번째 쪽')).toBeVisible()
 
   await selling(page).getByRole('button', { name: '판매완료', exact: true }).click()
-  await expect(selling(page).getByRole('listitem')).toHaveCount(1)
-  await expect(selling(page).getByText('원목 책상')).toBeVisible()
+  await expect(titles(page)).toHaveText(['원목 책상'])
   const last = urls[urls.length - 1]
   expect(last.searchParams.get('status')).toBe('SOLD')
   expect(last.searchParams.get('cursor')).toBeNull()
@@ -103,22 +103,26 @@ test('상태 탭을 바꾸면 옛 커서와 옛 목록을 버리고 그 상태�
 test('탭을 빠르게 바꾸면 늦게 도착한 이전 탭의 응답은 버린다', async ({ page }) => {
   let releaseActive: () => void = () => {}
   const activeHeld = new Promise<void>((resolve) => { releaseActive = resolve })
-  await serveMine(page, async (url) => {
-    const status = url.searchParams.get('status')
-    if (status === 'ACTIVE') { await activeHeld; return page1([item('lst_late', '늦게 온 판매중', 'ACTIVE')]) }
-    if (status === 'SOLD') return page1([item('lst_s', '원목 책상', 'SOLD')])
-    return page1([item('lst_1', '처음 목록', 'ACTIVE')])
+  let lateDelivered: Promise<void> = Promise.resolve()
+  await page.route((url) => url.pathname === '/api/users/me/listings', async (route) => {
+    const status = new URL(route.request().url()).searchParams.get('status')
+    if (status === 'ACTIVE') {
+      lateDelivered = activeHeld.then(() => route.fulfill(page1([item('lst_late', '늦게 온 판매중', 'ACTIVE')]))).catch(() => undefined)
+      return lateDelivered
+    }
+    if (status === 'SOLD') return route.fulfill(page1([item('lst_s', '원목 책상', 'SOLD')]))
+    return route.fulfill(page1([item('lst_1', '처음 목록', 'ACTIVE')]))
   })
   await page.goto('/account?tab=selling')
   await expect(selling(page).getByText('처음 목록')).toBeVisible()
 
   await selling(page).getByRole('button', { name: '판매중', exact: true }).click()
   await selling(page).getByRole('button', { name: '판매완료', exact: true }).click()
-  await expect(selling(page).getByText('원목 책상')).toBeVisible()
+  await expect(titles(page)).toHaveText(['원목 책상'])
   releaseActive()
-  await page.waitForTimeout(300)
-  await expect(selling(page).getByText('늦게 온 판매중')).toHaveCount(0)
-  await expect(selling(page).getByRole('listitem')).toHaveCount(1)
+  await lateDelivered
+  await nextFrame(page)
+  await expect(titles(page)).toHaveText(['원목 책상'])
 })
 
 test('직접 판매완료한 지 24시간 안인 매물에만 되돌리기 버튼과 마감 시각이 있고, 누르면 판매중으로 바뀐다', async ({ page }) => {
@@ -136,8 +140,7 @@ test('직접 판매완료한 지 24시간 안인 매물에만 되돌리기 버�
 
   const desk = selling(page).getByRole('listitem').filter({ hasText: '원목 책상' })
   await expect(desk.getByRole('button', { name: '판매중으로 되돌리기' })).toBeVisible()
-  await expect(desk).toContainText('까지 되돌릴 수 있어요')
-  // 결제로 팔렸거나(PAYMENT) 마감이 이미 지난 매물은 status가 SOLD여도 버튼이 없다.
+  await expect(desk.locator('.my-listing-revert')).toHaveText('판매중으로 되돌리기12월 15일 오후 6:00까지 되돌릴 수 있어요')
   await expect(selling(page).getByRole('listitem').filter({ hasText: '노트북' }).getByRole('button')).toHaveCount(0)
   await expect(selling(page).getByRole('listitem').filter({ hasText: '오래된 의자' }).getByRole('button')).toHaveCount(0)
 
@@ -162,16 +165,12 @@ test('판매완료 탭에서 되돌리면 그 매물은 탭에서 빠지고, 되
 })
 
 test('목록을 열어 둔 사이 마감이 지나면 새로고침하지 않아도 되돌리기 버튼과 마감 안내가 사라진다', async ({ page }) => {
-  // 브라우저 시계를 고정해 두고 마감을 그 1분 뒤로 잡는다. 페이지가 늦게 떠도 처음에는 반드시 마감 전이다.
-  const start = new Date('2026-12-14T09:00:00Z')
-  await page.clock.install({ time: start })
-  const soon = new Date(start.getTime() + 60_000).toISOString()
+  const soon = new Date(fixedNow.getTime() + 60_000).toISOString()
   await serveMine(page, () => page1([item('lst_desk', '원목 책상', 'SOLD', { soldSource: 'MANUAL', revertibleUntil: soon })]))
   await page.goto('/account?tab=selling')
 
   const desk = selling(page).getByRole('listitem').filter({ hasText: '원목 책상' })
-  await expect(desk.getByRole('button', { name: '판매중으로 되돌리기' })).toBeVisible()
-  // 시계를 마감 뒤로 넘기면 화면이 걸어 둔 타이머가 돌아 버튼을 거둔다.
+  await expect(desk.locator('.my-listing-revert')).toHaveText('판매중으로 되돌리기12월 14일 오후 6:01까지 되돌릴 수 있어요')
   await page.clock.fastForward('02:00')
   await expect(desk.getByRole('button')).toHaveCount(0)
   await expect(desk).not.toContainText('까지 되돌릴 수 있어요')
@@ -204,10 +203,27 @@ test('판매중·판매완료만 상세로 가는 링크이고, 검증 대기·�
   await expect(list.getByRole('link', { name: /캠핑 의자/ })).toHaveCount(0)
   await expect(list.getByRole('link', { name: /가방/ })).toHaveCount(0)
   await expect(list.getByRole('listitem').filter({ hasText: '캠핑 의자' })).toContainText('등록 내용을 확인하고 있어요. 확인이 끝나면 공개돼요.')
-  // 본인에게는 거래 불가 매물의 제목·가격도 그대로 보인다.
   const blocked = list.getByRole('listitem').filter({ hasText: '가방' })
   await expect(blocked).toContainText('650,000원')
   await expect(blocked).toContainText('운영 정책에 따라 다른 사람에게 보이지 않아요.')
+})
+
+test('더 보기에서 서버가 커서를 거절(400)하면 다시 시도는 같은 커서가 아니라 첫 쪽부터 다시 부른다', async ({ page }) => {
+  let rejected = false
+  const urls = await serveMine(page, (url) => {
+    if (url.searchParams.get('cursor') === 'c1' && !rejected) {
+      rejected = true
+      return fail(400, 'C001', '잘못된 커서입니다.')
+    }
+    return rejected ? page1([item('lst_fresh', '새로 받은 첫 쪽', 'ACTIVE')]) : page1([item('lst_1', '첫 번째 쪽', 'ACTIVE')], 'c1')
+  })
+  await page.goto('/account?tab=selling')
+  await selling(page).getByRole('button', { name: '더 보기' }).click()
+  await expect(selling(page).getByRole('alert')).toHaveText('목록을 불러오지 못했어요. 잘못된 커서입니다.')
+
+  await selling(page).getByRole('button', { name: '다시 시도' }).click()
+  await expect(titles(page)).toHaveText(['새로 받은 첫 쪽'])
+  expect(urls.map((url) => url.searchParams.get('cursor'))).toEqual([null, 'c1', null])
 })
 
 test('목록을 못 불러오면 다시 시도로 첫 쪽부터 다시 부르고, 더 보기 실패는 이미 본 목록을 남긴다', async ({ page }) => {
