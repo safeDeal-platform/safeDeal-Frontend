@@ -5,7 +5,6 @@ import { ApiError, api, type ListingStatus, type MyListing } from './api'
 import { StatusBadge, errorMessage, won } from './marketplace'
 import { timeAgo } from './screen'
 
-/** 상태 탭. 작성 중(DRAFT) 매물은 등록 화면이 만들지 않아 거의 없으므로 전체 탭에만 나온다. */
 const statusTabs: { value: ListingStatus | ''; label: string }[] = [
   { value: '', label: '전체' },
   { value: 'ACTIVE', label: '판매중' },
@@ -14,11 +13,7 @@ const statusTabs: { value: ListingStatus | ''; label: string }[] = [
   { value: 'BLOCKED', label: '거래 불가' },
 ]
 
-/**
- * 상세 화면(GET /api/listings/{id})은 판매중·판매완료만 돌려준다. 다른 상태를 링크로 두면 "매물을 찾을 수 없어요"로 가므로
- * 링크 대신 이유를 적는다. 판매자 본인에게만 보이는 목록이라 거래 불가라는 사실을 밝혀도 된다.
- */
-const closedNotes: Partial<Record<ListingStatus, string>> = {
+const hiddenDetailNotes: Partial<Record<ListingStatus, string>> = {
   PENDING_VERIFICATION: '등록 내용을 확인하고 있어요. 확인이 끝나면 공개돼요.',
   BLOCKED: '운영 정책에 따라 다른 사람에게 보이지 않아요.',
   DRAFT: '아직 공개되지 않은 매물이에요.',
@@ -39,14 +34,13 @@ export function MyListingsPanel() {
           <button key={tab.value} type="button" className="chip" aria-pressed={status === tab.value} onClick={() => setStatus(tab.value)}>{tab.label}</button>
         ))}
       </div>
-      {/* 탭마다 새로 그린다. 옛 탭의 목록·커서·진행 중 요청이 모두 버려져, 옛 커서를 보내 400을 받거나 늦게 온 옛 응답이 섞이지 않는다. */}
       <MyListingResults key={status} status={status} />
     </section>
   )
 }
 
 type Page = { cursor?: string; attempt: number }
-type Failure = { message: string; cursor?: string; restart: boolean }
+type Failure = { message: string; cursor?: string; cursorRejected: boolean }
 
 function MyListingResults({ status }: { status: ListingStatus | '' }) {
   const [items, setItems] = useState<MyListing[]>([])
@@ -54,9 +48,8 @@ function MyListingResults({ status }: { status: ListingStatus | '' }) {
   const [page, setPage] = useState<Page>({ attempt: 0 })
   const [pending, setPending] = useState(true)
   const [failure, setFailure] = useState<Failure | null>(null)
-  // 되돌리기 버튼을 보일지 정할 때 쓰는 기준 시각. 목록을 받을 때, 가장 가까운 마감이 지날 때, 화면으로 돌아올 때 다시 잰다.
-  const [now, setNow] = useState(0)
-  const [moved, setMoved] = useState('')
+  const [checkedAt, setCheckedAt] = useState(0)
+  const [movedOutNotice, setMovedOutNotice] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -65,12 +58,11 @@ function MyListingResults({ status }: { status: ListingStatus | '' }) {
       if (controller.signal.aborted) return
       setItems((previous) => cursor ? [...previous, ...result.items] : result.items)
       setNext(result.hasNext ? result.nextCursor : null)
-      setNow(Date.now())
+      setCheckedAt(Date.now())
       setFailure(null)
     }).catch((cause: unknown) => {
       if (controller.signal.aborted) return
-      // 커서가 맞지 않다는 400이면 같은 커서로 다시 불러도 또 실패하므로 첫 쪽부터 다시 부른다.
-      setFailure({ message: errorMessage(cause), cursor, restart: cause instanceof ApiError && cause.status === 400 })
+      setFailure({ message: errorMessage(cause), cursor, cursorRejected: isCursorRejected(cause) })
     }).finally(() => {
       if (!controller.signal.aborted) setPending(false)
     })
@@ -84,7 +76,7 @@ function MyListingResults({ status }: { status: ListingStatus | '' }) {
   }
 
   function retry() {
-    if (failure?.cursor && !failure.restart) load(failure.cursor)
+    if (failure?.cursor && !failure.cursorRejected) load(failure.cursor)
     else {
       setItems([])
       setNext(null)
@@ -92,26 +84,23 @@ function MyListingResults({ status }: { status: ListingStatus | '' }) {
     }
   }
 
-  // 되돌리기 마감이 지나면 버튼과 안내가 저절로 사라지게, 가장 가까운 마감 시각에 맞춰 기준 시각을 다시 잰다.
   useEffect(() => {
-    const deadlines = items.map((item) => item.revertibleUntil ? Date.parse(item.revertibleUntil) : NaN).filter((time) => time > now)
-    if (deadlines.length === 0) return
-    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(...deadlines) - Date.now() + 50)
+    const upcoming = items.map(revertDeadlineOf).filter((time) => time > checkedAt)
+    if (upcoming.length === 0) return
+    const timer = window.setTimeout(() => setCheckedAt(Date.now()), Math.min(...upcoming) - Date.now() + 50)
     return () => window.clearTimeout(timer)
-  }, [items, now])
+  }, [items, checkedAt])
 
-  // 다른 탭에 가 있거나 컴퓨터가 잠든 동안에는 타이머가 늦게 돌 수 있어, 화면으로 돌아오면 시각을 다시 잰다.
   useEffect(() => {
-    const refresh = () => { if (document.visibilityState === 'visible') setNow(Date.now()) }
+    const refresh = () => { if (document.visibilityState === 'visible') setCheckedAt(Date.now()) }
     document.addEventListener('visibilitychange', refresh)
     return () => document.removeEventListener('visibilitychange', refresh)
   }, [])
 
-  function replace(changed: MyListing) {
-    // 전체 탭이 아니면, 상태가 바뀌어 이 탭에 맞지 않게 된 매물은 목록에서 빼고 무엇이 바뀌었는지 알린다.
+  function applyStatusChange(changed: MyListing) {
     if (status && changed.status !== status) {
       setItems((previous) => previous.filter((item) => item.publicId !== changed.publicId))
-      setMoved(`'${changed.title}' 매물을 판매중으로 되돌렸어요.`)
+      setMovedOutNotice(`'${changed.title}' 매물을 판매중으로 되돌렸어요.`)
       return
     }
     setItems((previous) => previous.map((item) => item.publicId === changed.publicId ? changed : item))
@@ -119,9 +108,9 @@ function MyListingResults({ status }: { status: ListingStatus | '' }) {
 
   const empty = !pending && !failure && items.length === 0
   return <>
-    {moved && <p className="callout success my-listing-moved" role="status">{moved}</p>}
+    {movedOutNotice && <p className="callout success my-listing-moved" role="status">{movedOutNotice}</p>}
     {items.length > 0 && <ul className="my-listings">
-      {items.map((item) => <MyListingRow key={item.publicId} item={item} now={now} onChange={replace} />)}
+      {items.map((item) => <MyListingRow key={item.publicId} item={item} checkedAt={checkedAt} onChange={applyStatusChange} />)}
     </ul>}
     {pending && <p className="muted" role="status">내 매물을 불러오는 중이에요.</p>}
     {empty && <div className="empty service-soon">
@@ -137,14 +126,13 @@ function MyListingResults({ status }: { status: ListingStatus | '' }) {
   </>
 }
 
-function MyListingRow({ item, now, onChange }: { item: MyListing; now: number; onChange: (next: MyListing) => void }) {
+function MyListingRow({ item, checkedAt, onChange }: { item: MyListing; checkedAt: number; onChange: (next: MyListing) => void }) {
   const location = useLocation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const canOpen = item.status === 'ACTIVE' || item.status === 'SOLD'
-  // status가 SOLD인지는 보지 않는다. 결제로 팔린 매물(PAYMENT)도 SOLD지만 되돌릴 수 없고, 서버는 되돌릴 수 있을 때만 마감 시각을 준다.
-  const canRevert = item.revertibleUntil !== null && Date.parse(item.revertibleUntil) > now
-  const note = closedNotes[item.status]
+  const canOpen = hasPublicDetail(item.status)
+  const canRevert = isStillRevertible(item, checkedAt)
+  const note = hiddenDetailNotes[item.status]
 
   async function revert() {
     setBusy(true)
@@ -153,8 +141,7 @@ function MyListingRow({ item, now, onChange }: { item: MyListing; now: number; o
       const result = await api.changeListingStatus(item.publicId, 'RESTORE_MANUAL_SOLD')
       onChange({ ...item, status: result.status, soldSource: null, revertibleUntil: null })
     } catch (cause) {
-      // 마감 정각부터 서버는 409를 준다. 이 매물은 더 이상 되돌릴 수 없으니 버튼을 거둔다.
-      if (cause instanceof ApiError && cause.status === 409) {
+      if (isRevertDeadlinePassed(cause)) {
         setError('되돌릴 수 있는 시간이 지났어요.')
         onChange({ ...item, revertibleUntil: null })
       } else setError(errorMessage(cause))
@@ -179,4 +166,24 @@ function MyListingRow({ item, now, onChange }: { item: MyListing; now: number; o
     </div>}
     {error && <p className="my-listing-error" role="alert">{error}</p>}
   </li>
+}
+
+function hasPublicDetail(status: ListingStatus) {
+  return status === 'ACTIVE' || status === 'SOLD'
+}
+
+function revertDeadlineOf(item: MyListing) {
+  return item.revertibleUntil ? Date.parse(item.revertibleUntil) : Number.NaN
+}
+
+function isStillRevertible(item: MyListing, at: number) {
+  return revertDeadlineOf(item) > at
+}
+
+function isCursorRejected(cause: unknown) {
+  return cause instanceof ApiError && cause.status === 400
+}
+
+function isRevertDeadlinePassed(cause: unknown) {
+  return cause instanceof ApiError && cause.status === 409
 }

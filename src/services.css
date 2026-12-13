@@ -128,7 +128,6 @@
   .service-profile > div { grid-template-columns: 6rem minmax(0, 1fr); }
 }
 
-/* 마이페이지 판매 관리: 내 매물 목록 */
 .my-listing-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .my-listing-tabs::-webkit-scrollbar { display: none; }
 .my-listings { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }

@@ -43,7 +43,6 @@ export interface ListingSummary extends ListingRef {
   verificationBadge?: string | null; // requested
 }
 
-/** 마이페이지 판매 관리의 내 매물 한 줄(GET /api/users/me/listings). 키는 백엔드가 보내는 11개뿐이다. */
 export interface MyListing extends ListingRef {
   soldSource: 'MANUAL' | 'PAYMENT' | null;
   viewCount: number;
@@ -51,7 +50,6 @@ export interface MyListing extends ListingRef {
   version: number;
   createdAt: string;
   statusChangedAt: string;
-  /** 직접 판매완료(MANUAL)한 지 24시간 안이면 그 마감 시각(UTC), 아니면 null. 값이 있을 때만 되돌릴 수 있다. */
   revertibleUntil: string | null;
 }
 
@@ -508,7 +506,6 @@ export const api = {
   changeListingStatus(id: string, action: 'MARK_SOLD' | 'RESTORE_MANUAL_SOLD') {
     return request<{ status: ListingStatus; soldSource: string | null }>(`${listingPath(id)}/status`, json('PATCH', { action }));
   },
-  /** status를 비우면 전체. 다른 탭의 커서를 보내면 서버가 400을 주므로 cursor는 같은 탭 안에서만 넘긴다. */
   myListings(filters: { status?: ListingStatus; cursor?: string }, signal?: AbortSignal) {
     return request<CursorPage<MyListing>>(queryPath('/api/users/me/listings', { ...filters, size: 20 }), { signal });
   },
