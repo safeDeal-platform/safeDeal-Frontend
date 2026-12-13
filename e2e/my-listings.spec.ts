@@ -162,13 +162,18 @@ test('판매완료 탭에서 되돌리면 그 매물은 탭에서 빠지고, 되
 })
 
 test('목록을 열어 둔 사이 마감이 지나면 새로고침하지 않아도 되돌리기 버튼과 마감 안내가 사라진다', async ({ page }) => {
-  const soon = new Date(Date.now() + 2500).toISOString()
+  // 브라우저 시계를 고정해 두고 마감을 그 1분 뒤로 잡는다. 페이지가 늦게 떠도 처음에는 반드시 마감 전이다.
+  const start = new Date('2026-12-14T09:00:00Z')
+  await page.clock.install({ time: start })
+  const soon = new Date(start.getTime() + 60_000).toISOString()
   await serveMine(page, () => page1([item('lst_desk', '원목 책상', 'SOLD', { soldSource: 'MANUAL', revertibleUntil: soon })]))
   await page.goto('/account?tab=selling')
 
   const desk = selling(page).getByRole('listitem').filter({ hasText: '원목 책상' })
   await expect(desk.getByRole('button', { name: '판매중으로 되돌리기' })).toBeVisible()
-  await expect(desk.getByRole('button')).toHaveCount(0, { timeout: 6000 })
+  // 시계를 마감 뒤로 넘기면 화면이 걸어 둔 타이머가 돌아 버튼을 거둔다.
+  await page.clock.fastForward('02:00')
+  await expect(desk.getByRole('button')).toHaveCount(0)
   await expect(desk).not.toContainText('까지 되돌릴 수 있어요')
 })
 
