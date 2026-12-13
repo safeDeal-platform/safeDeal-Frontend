@@ -147,6 +147,31 @@ test('직접 판매완료한 지 24시간 안인 매물에만 되돌리기 버�
   expect(bodies).toEqual([{ action: 'RESTORE_MANUAL_SOLD' }])
 })
 
+test('판매완료 탭에서 되돌리면 그 매물은 탭에서 빠지고, 되돌렸다는 안내가 남는다', async ({ page }) => {
+  await serveMine(page, (url) => url.searchParams.get('status') === 'SOLD'
+    ? page1([item('lst_desk', '원목 책상', 'SOLD', { soldSource: 'MANUAL', revertibleUntil: tomorrow })])
+    : page1([]))
+  await page.route('**/api/listings/lst_desk/status', (route) => route.fulfill({ json: { success: true, data: { status: 'ACTIVE', soldSource: null } } }))
+  await page.goto('/account?tab=selling')
+  await selling(page).getByRole('button', { name: '판매완료', exact: true }).click()
+
+  await selling(page).getByRole('button', { name: '판매중으로 되돌리기' }).click()
+  await expect(selling(page).getByRole('status')).toHaveText("'원목 책상' 매물을 판매중으로 되돌렸어요.")
+  await expect(selling(page).getByRole('listitem')).toHaveCount(0)
+  await expect(selling(page).getByText('이 상태의 매물이 없어요')).toBeVisible()
+})
+
+test('목록을 열어 둔 사이 마감이 지나면 새로고침하지 않아도 되돌리기 버튼과 마감 안내가 사라진다', async ({ page }) => {
+  const soon = new Date(Date.now() + 2500).toISOString()
+  await serveMine(page, () => page1([item('lst_desk', '원목 책상', 'SOLD', { soldSource: 'MANUAL', revertibleUntil: soon })]))
+  await page.goto('/account?tab=selling')
+
+  const desk = selling(page).getByRole('listitem').filter({ hasText: '원목 책상' })
+  await expect(desk.getByRole('button', { name: '판매중으로 되돌리기' })).toBeVisible()
+  await expect(desk.getByRole('button')).toHaveCount(0, { timeout: 6000 })
+  await expect(desk).not.toContainText('까지 되돌릴 수 있어요')
+})
+
 test('마감이 지나 서버가 409로 거절하면 시간이 지났다고 알리고 버튼을 숨긴다', async ({ page }) => {
   await serveMine(page, () => page1([item('lst_desk', '원목 책상', 'SOLD', { soldSource: 'MANUAL', revertibleUntil: tomorrow })]))
   await page.route('**/api/listings/lst_desk/status', (route) => route.fulfill(fail(409, 'C009', '판매완료를 되돌릴 수 있는 시간이 지났습니다.')))

@@ -54,8 +54,9 @@ function MyListingResults({ status }: { status: ListingStatus | '' }) {
   const [page, setPage] = useState<Page>({ attempt: 0 })
   const [pending, setPending] = useState(true)
   const [failure, setFailure] = useState<Failure | null>(null)
-  // 되돌리기 버튼을 보일지 정할 때 쓰는 기준 시각. 목록을 받은 순간으로 고정해 그릴 때마다 바뀌지 않게 한다.
+  // 되돌리기 버튼을 보일지 정할 때 쓰는 기준 시각. 목록을 받을 때, 가장 가까운 마감이 지날 때, 화면으로 돌아올 때 다시 잰다.
   const [now, setNow] = useState(0)
+  const [moved, setMoved] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -91,12 +92,34 @@ function MyListingResults({ status }: { status: ListingStatus | '' }) {
     }
   }
 
+  // 되돌리기 마감이 지나면 버튼과 안내가 저절로 사라지게, 가장 가까운 마감 시각에 맞춰 기준 시각을 다시 잰다.
+  useEffect(() => {
+    const deadlines = items.map((item) => item.revertibleUntil ? Date.parse(item.revertibleUntil) : NaN).filter((time) => time > now)
+    if (deadlines.length === 0) return
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(...deadlines) - Date.now() + 50)
+    return () => window.clearTimeout(timer)
+  }, [items, now])
+
+  // 다른 탭에 가 있거나 컴퓨터가 잠든 동안에는 타이머가 늦게 돌 수 있어, 화면으로 돌아오면 시각을 다시 잰다.
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') setNow(Date.now()) }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [])
+
   function replace(changed: MyListing) {
+    // 전체 탭이 아니면, 상태가 바뀌어 이 탭에 맞지 않게 된 매물은 목록에서 빼고 무엇이 바뀌었는지 알린다.
+    if (status && changed.status !== status) {
+      setItems((previous) => previous.filter((item) => item.publicId !== changed.publicId))
+      setMoved(`'${changed.title}' 매물을 판매중으로 되돌렸어요.`)
+      return
+    }
     setItems((previous) => previous.map((item) => item.publicId === changed.publicId ? changed : item))
   }
 
   const empty = !pending && !failure && items.length === 0
   return <>
+    {moved && <p className="callout success my-listing-moved" role="status">{moved}</p>}
     {items.length > 0 && <ul className="my-listings">
       {items.map((item) => <MyListingRow key={item.publicId} item={item} now={now} onChange={replace} />)}
     </ul>}
