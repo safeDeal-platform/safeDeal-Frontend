@@ -20,7 +20,8 @@ const fail = (status: number, code: string, message: string) => ({ status, json:
 type Reply = Parameters<Route['fulfill']>[0]
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.install({ time: fixedNow })
+  await page.clock.install({ time: new Date(fixedNow.getTime() - 60_000) })
+  await page.clock.pauseAt(fixedNow)
   await page.route('**/api/**', (route) => route.fulfill(fail(401, 'C005', '로그인이 필요합니다.')))
   await page.route('**/api/notifications/unread-count', (route) => route.fulfill({ json: { success: true, data: { unreadCount: 0 } } }))
   await page.route('**/api/notifications', (route) => route.fulfill({ json: { success: true, data: { items: [], latestId: null } } }))
@@ -40,7 +41,6 @@ async function serveMine(page: Page, reply: (url: URL, index: number) => Reply |
 
 const selling = (page: Page) => page.getByRole('region', { name: '판매 관리' })
 const titles = (page: Page) => selling(page).locator('.my-listing-title')
-const nextFrame = (page: Page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))))
 
 test('판매 관리를 열면 상태 없이 20개를 부르고, 제목·가격·상태·조회·찜 수를 보여 준다', async ({ page }) => {
   const urls = await serveMine(page, () => page1([item('lst_a', '아이폰 15', 'ACTIVE'), item('lst_b', '원목 책상', 'SOLD', { price: 80000, soldSource: 'PAYMENT' })]))
@@ -121,7 +121,7 @@ test('탭을 빠르게 바꾸면 늦게 도착한 이전 탭의 응답은 버린
   await expect(titles(page)).toHaveText(['원목 책상'])
   releaseActive()
   await lateDelivered
-  await nextFrame(page)
+  await page.clock.runFor(100)
   await expect(titles(page)).toHaveText(['원목 책상'])
 })
 
