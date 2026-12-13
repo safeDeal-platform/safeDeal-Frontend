@@ -103,12 +103,14 @@ test('상태 탭을 바꾸면 옛 커서와 옛 목록을 버리고 그 상태�
 test('탭을 빠르게 바꾸면 늦게 도착한 이전 탭의 응답은 버린다', async ({ page }) => {
   let releaseActive: () => void = () => {}
   const activeHeld = new Promise<void>((resolve) => { releaseActive = resolve })
-  let lateDelivered: Promise<void> = Promise.resolve()
+  let markActiveEntered: (late: { delivered: Promise<void> }) => void = () => {}
+  const activeEntered = new Promise<{ delivered: Promise<void> }>((resolve) => { markActiveEntered = resolve })
   await page.route((url) => url.pathname === '/api/users/me/listings', async (route) => {
     const status = new URL(route.request().url()).searchParams.get('status')
     if (status === 'ACTIVE') {
-      lateDelivered = activeHeld.then(() => route.fulfill(page1([item('lst_late', '늦게 온 판매중', 'ACTIVE')]))).catch(() => undefined)
-      return lateDelivered
+      const delivered = activeHeld.then(() => route.fulfill(page1([item('lst_late', '늦게 온 판매중', 'ACTIVE')]))).catch(() => undefined)
+      markActiveEntered({ delivered })
+      return delivered
     }
     if (status === 'SOLD') return route.fulfill(page1([item('lst_s', '원목 책상', 'SOLD')]))
     return route.fulfill(page1([item('lst_1', '처음 목록', 'ACTIVE')]))
@@ -117,10 +119,11 @@ test('탭을 빠르게 바꾸면 늦게 도착한 이전 탭의 응답은 버린
   await expect(selling(page).getByText('처음 목록')).toBeVisible()
 
   await selling(page).getByRole('button', { name: '판매중', exact: true }).click()
+  const late = await activeEntered
   await selling(page).getByRole('button', { name: '판매완료', exact: true }).click()
   await expect(titles(page)).toHaveText(['원목 책상'])
   releaseActive()
-  await lateDelivered
+  await late.delivered
   await page.clock.runFor(100)
   await expect(titles(page)).toHaveText(['원목 책상'])
 })
