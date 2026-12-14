@@ -68,11 +68,13 @@ function cssComments(source: string): string[] {
     if (char === '"' || char === "'") {
       index += 1
       while (index < source.length && source[index] !== char && source[index] !== '\n') {
-        index += source[index] === '\\' ? 2 : 1
+        index += escapeLength(source, index)
       }
       index += 1
     } else if (char === '\\') {
-      index += 2
+      index += escapeLength(source, index)
+    } else if (startsUnquotedUrl(source, index)) {
+      index = endOfUnquotedUrl(source, index + 4)
     } else if (source.startsWith('/*', index)) {
       const end = source.indexOf('*/', index + 2)
       const stop = end === -1 ? source.length : end + 2
@@ -83,6 +85,24 @@ function cssComments(source: string): string[] {
     }
   }
   return comments
+}
+
+function escapeLength(source: string, index: number): number {
+  if (source[index] !== '\\') return 1
+  return source.startsWith('\r\n', index + 1) ? 3 : 2
+}
+
+function startsUnquotedUrl(source: string, index: number): boolean {
+  if (source.slice(index, index + 4).toLowerCase() !== 'url(') return false
+  if (index > 0 && /[\w-]/.test(source[index - 1])) return false
+  const value = source.slice(index + 4).trimStart()
+  return !value.startsWith('"') && !value.startsWith("'")
+}
+
+function endOfUnquotedUrl(source: string, index: number): number {
+  let cursor = index
+  while (cursor < source.length && source[cursor] !== ')') cursor += escapeLength(source, cursor)
+  return cursor + 1
 }
 
 export interface Occurrence {
@@ -108,34 +128,56 @@ export function occurrencesOf(forbidden: ForbiddenSyntax, path: string, source: 
   return found
 }
 
-function calledName(node: ts.Node): string | undefined {
-  if (!ts.isCallExpression(node)) return undefined
-  const callee = node.expression
-  if (ts.isIdentifier(callee)) return callee.text
-  if (ts.isPropertyAccessExpression(callee)) {
-    const owner = ts.isIdentifier(callee.expression) ? `${callee.expression.text}.` : '.'
-    return owner + callee.name.text
+const globalObjects = new Set(['globalThis', 'window', 'self'])
+
+function accessPath(expression: ts.Expression): string[] {
+  if (ts.isParenthesizedExpression(expression)) return accessPath(expression.expression)
+  if (ts.isIdentifier(expression)) return [expression.text]
+  if (ts.isPropertyAccessExpression(expression)) return [...accessPath(expression.expression), expression.name.text]
+  if (ts.isElementAccessExpression(expression) && ts.isStringLiteralLike(expression.argumentExpression)) {
+    return [...accessPath(expression.expression), expression.argumentExpression.text]
   }
-  return undefined
+  return ['<expression>']
 }
 
-export const waitForTimeoutCall: ForbiddenSyntax = (node) => calledName(node)?.endsWith('.waitForTimeout') === true
+function globalName(expression: ts.Expression): string {
+  const path = accessPath(expression)
+  while (path.length > 1 && globalObjects.has(path[0])) path.shift()
+  return path.join('.')
+}
+
+function memberName(expression: ts.Expression): string | undefined {
+  const path = accessPath(expression)
+  return path.length > 1 ? path[path.length - 1] : undefined
+}
+
+function calledName(node: ts.Node): string | undefined {
+  return ts.isCallExpression(node) ? globalName(node.expression) : undefined
+}
+
+function constructedName(node: ts.Node): string | undefined {
+  return ts.isNewExpression(node) ? globalName(node.expression) : undefined
+}
+
+export const waitForTimeoutCall: ForbiddenSyntax = (node) =>
+  ts.isCallExpression(node) && memberName(node.expression) === 'waitForTimeout'
+
+const realClockCalls = new Set(['Date', 'Date.now'])
 
 export const realClockRead: ForbiddenSyntax = (node) =>
-  calledName(node) === 'Date.now' ||
-  (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'Date' && (node.arguments?.length ?? 0) === 0)
+  realClockCalls.has(calledName(node) ?? '') ||
+  (constructedName(node) === 'Date' && ((node as ts.NewExpression).arguments?.length ?? 0) === 0)
 
 const htmlAssignmentOperators = new Set([ts.SyntaxKind.EqualsToken, ts.SyntaxKind.PlusEqualsToken])
 const htmlProperties = new Set(['innerHTML', 'outerHTML'])
+const codeFromStringCalls = new Set(['eval', 'Function', 'document.write', 'document.writeln'])
 
 export const unsafeHtmlOrEval: ForbiddenSyntax = (node) => {
   if (ts.isJsxAttribute(node) && node.name.getText() === 'dangerouslySetInnerHTML') return true
   if (ts.isBinaryExpression(node) && htmlAssignmentOperators.has(node.operatorToken.kind)) {
-    const target = node.left
-    return (ts.isPropertyAccessExpression(target) && htmlProperties.has(target.name.text)) ||
-      (ts.isElementAccessExpression(target) && ts.isStringLiteralLike(target.argumentExpression) && htmlProperties.has(target.argumentExpression.text))
+    return htmlProperties.has(memberName(node.left) ?? '')
   }
-  if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'Function') return true
-  const name = calledName(node)
-  return name === 'eval' || name === 'Function' || name === 'document.write' || name === 'document.writeln' || name?.endsWith('.insertAdjacentHTML') === true
+  if (constructedName(node) === 'Function') return true
+  if (codeFromStringCalls.has(calledName(node) ?? '')) return true
+  return ts.isCallExpression(node) && memberName(node.expression) === 'insertAdjacentHTML'
 }
