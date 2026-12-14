@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'vitest'
-import { commentsIn, isScannedForComments, occurrencesOf, readSource, trackedFiles, type Occurrence } from './guards/scan'
+import {
+  commentsIn,
+  isScannedForComments,
+  occurrencesOf,
+  readSource,
+  realClockRead,
+  trackedFiles,
+  unsafeHtmlOrEval,
+  waitForTimeoutCall,
+  type Occurrence,
+} from './guards/scan'
 
 interface FrozenViolations {
   comments: Record<string, string[]>
@@ -51,7 +61,7 @@ test('동결 목록의 주석은 지운 만큼 목록에서도 지운다', () =>
 
 test('e2e 테스트는 고정 시간만큼 기다리지 않는다', () => {
   const overLimit = files.filter((path) => path.startsWith('e2e/')).flatMap((path) => {
-    const found = occurrencesOf(/\bwaitForTimeout\s*\(/, path, readSource(path))
+    const found = occurrencesOf(waitForTimeoutCall, path, readSource(path))
     return found.length > (frozen.waitForTimeout[path] ?? 0) ? found : []
   })
   assert.deepEqual(overLimit, [], [
@@ -63,7 +73,7 @@ test('e2e 테스트는 고정 시간만큼 기다리지 않는다', () => {
 
 test('동결 목록의 waitForTimeout 수는 실제 수보다 크지 않다', () => {
   const stale = Object.entries(frozen.waitForTimeout).flatMap(([path, allowed]) => {
-    const actual = files.includes(path) ? occurrencesOf(/\bwaitForTimeout\s*\(/, path, readSource(path)).length : 0
+    const actual = files.includes(path) ? occurrencesOf(waitForTimeoutCall, path, readSource(path)).length : 0
     return actual < allowed ? [`  ${path}: 목록 ${allowed}개, 실제 ${actual}개`] : []
   })
   assert.deepEqual(stale, [], [
@@ -74,7 +84,7 @@ test('동결 목록의 waitForTimeout 수는 실제 수보다 크지 않다', ()
 
 test('e2e 테스트는 실제 시계를 읽지 않는다', () => {
   const realClock = files.filter((path) => path.startsWith('e2e/')).flatMap((path) =>
-    occurrencesOf(/\bDate\.now\s*\(|\bnew Date\s*\(\s*\)/, path, readSource(path)),
+    occurrencesOf(realClockRead, path, readSource(path)),
   )
   assert.deepEqual(realClock, [], [
     'e2e에서 실제 시계(Date.now(), new Date())를 읽었습니다. 실행 시각에 따라 결과가 바뀝니다.',
@@ -85,7 +95,7 @@ test('e2e 테스트는 실제 시계를 읽지 않는다', () => {
 
 test('화면 코드는 HTML 문자열을 직접 넣거나 문자열을 코드로 실행하지 않는다', () => {
   const unsafe = files.filter((path) => path.startsWith('src/')).flatMap((path) =>
-    occurrencesOf(/dangerouslySetInnerHTML|\.(inner|outer)HTML\s*=|insertAdjacentHTML|document\.write|\beval\s*\(|new Function\s*\(/, path, readSource(path)),
+    occurrencesOf(unsafeHtmlOrEval, path, readSource(path)),
   )
   assert.deepEqual(unsafe, [], [
     'XSS·코드 실행 위험이 있는 API를 썼습니다. 사용자 입력이 섞이면 스크립트가 실행됩니다.',
