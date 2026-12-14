@@ -84,8 +84,9 @@ test('CSS 따옴표 없는 url(...) 안과 역슬래시-CRLF로 이어진 문자
     '.c { content: "a\\\r\n/* 문자열 */"; }',
     '.d { color: red; } /* 진짜 */',
     '.myurl(x) {} /* 이것도 진짜 */',
+    '.e { --x: 한url(a/* 한글 뒤 진짜 */b); }',
   ].join('\n')
-  assert.deepEqual(commentsIn('sample.css', source), ['/* 진짜 */', '/* 이것도 진짜 */'])
+  assert.deepEqual(commentsIn('sample.css', source), ['/* 진짜 */', '/* 이것도 진짜 */', '/* 한글 뒤 진짜 */'])
 })
 
 test('문자열 키로 접근한 호출도 점 접근과 똑같이 찾는다', () => {

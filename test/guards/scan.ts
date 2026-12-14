@@ -94,7 +94,7 @@ function escapeLength(source: string, index: number): number {
 
 function startsUnquotedUrl(source: string, index: number): boolean {
   if (source.slice(index, index + 4).toLowerCase() !== 'url(') return false
-  if (index > 0 && /[\w-]/.test(source[index - 1])) return false
+  if (index > 0 && /[\w\-\u0080-\uFFFF]/u.test(source[index - 1])) return false
   const value = source.slice(index + 4).trimStart()
   return !value.startsWith('"') && !value.startsWith("'")
 }
