@@ -105,7 +105,7 @@ function useCursorPage<T>(load: PageLoader<T>) {
   return { items, setItems, pending, error, done, next: () => loadPage(cursor, load) }
 }
 
-function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status }: { status: string }) {
   return <span className={status === 'ACTIVE' ? 'mp-status active' : 'mp-status'}>{statusLabels[status] ?? '상태 확인 필요'}</span>
 }
 

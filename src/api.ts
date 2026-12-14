@@ -43,6 +43,16 @@ export interface ListingSummary extends ListingRef {
   verificationBadge?: string | null; // requested
 }
 
+export interface MyListing extends ListingRef {
+  soldSource: 'MANUAL' | 'PAYMENT' | null;
+  viewCount: number;
+  favoriteCount: number;
+  version: number;
+  createdAt: string;
+  statusChangedAt: string;
+  revertibleUntil: string | null;
+}
+
 export interface ListingSeller {
   publicId: string;
   nickname: string;
@@ -495,6 +505,9 @@ export const api = {
   },
   changeListingStatus(id: string, action: 'MARK_SOLD' | 'RESTORE_MANUAL_SOLD') {
     return request<{ status: ListingStatus; soldSource: string | null }>(`${listingPath(id)}/status`, json('PATCH', { action }));
+  },
+  myListings(filters: { status?: ListingStatus; cursor?: string }, signal?: AbortSignal) {
+    return request<CursorPage<MyListing>>(queryPath('/api/users/me/listings', { ...filters, size: 20 }), { signal });
   },
   deleteListing(id: string) {
     return request<void>(listingPath(id), json('DELETE'));
