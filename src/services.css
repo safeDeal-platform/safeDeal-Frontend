@@ -2,7 +2,6 @@
 .service-page > .page-heading { margin-bottom: 2px; }
 .service-small { font-size: .875rem; }
 
-/* 마이페이지 머리 */
 .service-account { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 20px; }
 .service-avatar { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(140deg, #6552cf, var(--accent-strong)); color: #fff; font-size: 1.5rem; font-weight: 800; }
 .service-account-name { display: grid; flex: 1 1 260px; gap: 2px; min-width: 0; }
@@ -21,7 +20,6 @@
 .service-verify-error { margin-top: 4px; color: var(--danger); font-weight: 650; }
 .service-logout { display: grid; justify-items: center; gap: 10px; padding-top: 4px; }
 
-/* 마이페이지 탭: 밑줄형. 좁으면 가로로 민다. */
 .service-tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
 .service-tabs::-webkit-scrollbar { display: none; }
 .service-tabs button { position: relative; display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 46px; padding: 0 14px; border: 0; background: transparent; color: var(--muted); font-size: .9375rem; font-weight: 600; white-space: nowrap; transition: color .15s; }
@@ -42,7 +40,6 @@
 .service-tips { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: .9375rem; }
 .service-tips strong { display: block; color: var(--ink); font-size: .875rem; }
 
-/* 시세 */
 .service-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(8rem, 1fr); gap: 12px; }
 .service-price-result { display: grid; gap: 16px; padding-top: 18px; border-top: 1px solid var(--line); }
 .service-price-result h2 { font-size: 1.25rem; }
@@ -57,14 +54,12 @@
 .service-price-dot { position: absolute; top: 50%; width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: var(--accent); box-shadow: 0 1px 4px rgb(28 26 39 / 30%); transform: translate(-50%, -50%); }
 .service-price-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: .75rem; }
 
-/* 프로필 표 */
 .service-profile { display: grid; margin: 0; border: 1px solid var(--line); border-radius: var(--radius); }
 .service-profile > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 12px; padding: 13px 16px; }
 .service-profile > div + div { border-top: 1px solid var(--line); }
 .service-profile dt { color: var(--muted); font-size: .9375rem; }
 .service-profile dd { overflow-wrap: anywhere; font-weight: 600; }
 
-/* 알림 목록 */
 .service-notifications { display: grid; margin: 0; padding: 0; list-style: none; }
 .service-notifications li { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 12px; padding: 16px 4px; border-top: 1px solid var(--line); }
 .service-notifications li.is-unread { margin-inline: -12px; padding-inline: 16px; border-radius: var(--radius); border-top-color: transparent; background: #f8f6ff; }
@@ -76,7 +71,6 @@
 .service-notification-body time { font-size: .8125rem; }
 .service-notifications .actions { align-self: center; }
 
-/* 채팅 */
 .service-chat { display: flex; flex-direction: column; min-height: 30rem; }
 .service-chat-empty { flex: 1; }
 .service-chat-room, .service-chat-listing { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); color: inherit; }
@@ -93,7 +87,6 @@
 .service-chat-compose .button:first-child { width: 46px; min-height: 46px; padding: 0; border-radius: 50%; }
 .service-chat-compose .button.primary { min-height: 46px; border-radius: 999px; }
 
-/* 고객센터 */
 .service-help-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .service-help-card { display: grid; gap: 2px; padding: 18px; transition: border-color .15s, box-shadow .15s, transform .15s; }
 .service-help-card:hover { border-color: #c5bced; box-shadow: var(--shadow); transform: translateY(-2px); }
@@ -113,7 +106,6 @@
 
 @media (max-width: 760px) {
   .service-grid, .service-fields { grid-template-columns: minmax(0, 1fr); }
-  /* 탭이 화면보다 길면 오른쪽 끝을 흐리게 해 더 있다는 걸 알린다. */
   .service-tabs { margin-right: -16px; padding-right: 28px; mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
   .service-chat-grid.has-room .service-chat-list { display: none; }
   .service-chat { min-height: 24rem; }
