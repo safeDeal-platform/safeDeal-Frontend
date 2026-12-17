@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import {
   BadgeCheck, Bell, ChartNoAxesCombined, ChevronRight, CircleAlert, CircleHelp, Flag, Heart, Info, LogOut, Mail,
   MessageCircle, MessagesSquare, Package, Plus, ReceiptText, RefreshCw, ShieldCheck, ShoppingCart, Siren, Sparkles, Store,
@@ -9,6 +9,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { api, authSession, type NotificationItem, type PriceStatistics } from './api'
 import { ProfileLoadState, feedback, useAuth } from './auth'
 import { MyListingsPanel } from './my-listings'
+import { hasEnoughSamples, medianPositionPercent } from './price-statistics'
 import { timeAgo, useNarrowScreen } from './screen'
 import './services.css'
 
@@ -63,7 +64,6 @@ function ServiceError({ message, retry }: { message: string; retry: () => void }
   )
 }
 
-/** 아직 열리지 않은 기능 자리. 무엇이 준비 중인지와, 지금 대신 할 수 있는 일을 함께 보여 준다. */
 function ComingSoon({ icon, title, children, action }: { icon: ReactNode; title: string; children: ReactNode; action?: ReactNode }) {
   return (
     <div className="empty service-soon">
@@ -76,11 +76,7 @@ function ComingSoon({ icon, title, children, action }: { icon: ReactNode; title:
 }
 
 function PriceResult({ stats, category }: { stats: PriceStatistics; category: string }) {
-  const { medianPrice, minPrice, maxPrice, calculatedAt } = stats
-  // The server decides whether the sample is large enough and omits the prices when it is not.
-  const enoughSamples = medianPrice != null && minPrice != null && maxPrice != null
-  // 최저~최고 사이에서 중앙값이 놓이는 자리(0~100%). 최저와 최고가 같으면 가운데에 둔다.
-  const position = enoughSamples && maxPrice > minPrice ? Math.min(100, Math.max(0, ((medianPrice - minPrice) / (maxPrice - minPrice)) * 100)) : 50
+  const { calculatedAt } = stats
   return (
     <section className="service-price-result" aria-live="polite">
       <div className="service-row">
@@ -90,15 +86,15 @@ function PriceResult({ stats, category }: { stats: PriceStatistics; category: st
         </div>
         <span className="pill">최근 {stats.period === '30d' ? 30 : 7}일 · 표본 {stats.sampleCount}건</span>
       </div>
-      {enoughSamples ? (
+      {hasEnoughSamples(stats) ? (
         <>
           <dl className="service-price-metrics">
-            <div className="is-main"><dt>중앙값</dt><dd>{won.format(medianPrice)}원</dd></div>
-            <div><dt>최저 거래가</dt><dd>{won.format(minPrice)}원</dd></div>
-            <div><dt>최고 거래가</dt><dd>{won.format(maxPrice)}원</dd></div>
+            <div className="is-main"><dt>중앙값</dt><dd>{won.format(stats.medianPrice)}원</dd></div>
+            <div><dt>최저 거래가</dt><dd>{won.format(stats.minPrice)}원</dd></div>
+            <div><dt>최고 거래가</dt><dd>{won.format(stats.maxPrice)}원</dd></div>
           </dl>
           <div className="service-price-range" aria-hidden="true">
-            <span className="service-price-track"><span className="service-price-dot" style={{ left: position + '%' }} /></span>
+            <span className="service-price-track"><span className="service-price-dot" style={{ left: medianPositionPercent(stats) + '%' }} /></span>
             <span className="service-price-ends"><span>최저</span><span>최고</span></span>
           </div>
           {calculatedAt && <p className="muted service-small">집계 시각 {shortDate.format(new Date(calculatedAt))}</p>}
@@ -255,7 +251,6 @@ function NotificationPanel() {
   )
 }
 
-/** 이메일 인증을 아직 안 한 회원에게, 마이페이지에서 바로 인증 메일을 다시 받게 해 준다. */
 function VerifyEmailCallout({ email }: { email?: string | null }) {
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [error, setError] = useState('')
@@ -299,6 +294,21 @@ const accountTabs = [
   { value: 'profile', label: '프로필·신뢰도', icon: UserRound },
 ] as const
 
+const tabEdgeGap = 16
+const fadedTabEdge = 40
+
+function useKeepSelectedTabVisible(tabsRef: RefObject<HTMLElement | null>, selectedTab: string, shown: boolean) {
+  useEffect(() => {
+    const nav = tabsRef.current
+    const current = nav?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!shown || !nav || !current) return
+    const left = current.offsetLeft - nav.offsetLeft
+    const right = left + current.offsetWidth
+    if (left < nav.scrollLeft) nav.scrollLeft = left - tabEdgeGap
+    else if (right > nav.scrollLeft + nav.clientWidth - fadedTabEdge) nav.scrollLeft = right - nav.clientWidth + fadedTabEdge
+  }, [tabsRef, selectedTab, shown])
+}
+
 const joined = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', timeZone: 'Asia/Seoul' })
 
 export function AccountPage() {
@@ -312,15 +322,7 @@ export function AccountPage() {
   const tabsRef = useRef<HTMLElement>(null)
   const shown = auth.ready && auth.authenticated
 
-  // 좁은 화면에서는 메뉴가 옆으로 넘친다. 고른 메뉴가 가려져 있으면 메뉴 줄만 옆으로 밀어 보이게 한다(화면 전체는 움직이지 않는다).
-  useEffect(() => {
-    const nav = tabsRef.current
-    const current = nav?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (!shown || !nav || !current) return
-    const left = current.offsetLeft - nav.offsetLeft
-    if (left < nav.scrollLeft) nav.scrollLeft = left - 16
-    else if (left + current.offsetWidth > nav.scrollLeft + nav.clientWidth - 40) nav.scrollLeft = left + current.offsetWidth - nav.clientWidth + 40
-  }, [selected.value, shown])
+  useKeepSelectedTabVisible(tabsRef, selected.value, shown)
 
   if (!auth.ready) return <p className="muted" role="status">로그인 상태를 확인하고 있어요.</p>
   if (!auth.authenticated) return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
@@ -337,6 +339,7 @@ export function AccountPage() {
 
   const deleted = (location.state as { deleted?: string } | null)?.deleted
   const account = auth.account
+  const profileReloadFailed = Boolean(account && auth.profileError)
   const trust = account ? Math.min(100, Math.max(0, account.trustScore)) : 0
   return (
     <section className="service-page">
@@ -351,8 +354,7 @@ export function AccountPage() {
               account.createdAt && `${joined.format(new Date(account.createdAt))} 가입`,
             ].filter(Boolean).join(' · ')}</p>
           ) : <ProfileLoadState />}
-          {/* 계정은 있는데 다시 읽기만 실패한 경우(예: 이메일 인증 직후)에도 재시도할 수 있어야 한다. */}
-          {account && auth.profileError && <ProfileLoadState />}
+          {profileReloadFailed && <ProfileLoadState />}
         </div>
         {account && <dl className="service-account-stats">
           <div>
@@ -402,7 +404,6 @@ export function AccountPage() {
           {auth.account?.emailVerified === false && <Link className="button" to="/email/verify"><Mail size={16} aria-hidden="true" />이메일 인증</Link>}
         </section>
       )}
-      {/* 좁은 화면의 아래쪽 메뉴에는 로그아웃 자리가 없어서 여기에 둔다(넓은 화면은 위쪽 메뉴에 있다). */}
       {narrow && <div className="service-logout">
         <button className="button ghost" type="button" disabled={logoutState === 'busy'} onClick={() => void logout()}><LogOut size={16} aria-hidden="true" />로그아웃</button>
         {logoutState === 'failed' && <p className="error" role="alert">로그아웃을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
