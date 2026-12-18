@@ -13,7 +13,6 @@ const detail = {
   createdAt: '2026-11-07T00:00:00Z',
   viewCount: 7,
   version: 0,
-  // 백엔드 #54 응답 모양. 이 목업은 로그인 여부와 상관없이 favorited를 null로 준다.
   seller: { publicId: '01JABCDEFGHJKMNPQRSTVWXYZ9', nickname: '헤드폰주인', trustScore: 50 },
   favoriteCount: 2,
   favorited: null,
@@ -57,8 +56,8 @@ test('API 매물 상세에서 시세를 보고 이전 상세로 돌아온다', a
   if (process.env.SAFEDEAL_SCREENSHOTS_DIR) {
     await page.screenshot({ path: join(process.env.SAFEDEAL_SCREENSHOTS_DIR, 'safedeal-desktop-detail.png'), fullPage: true })
   }
-  // 위쪽 메뉴에도 '시세'가 있으므로, 이 매물의 상품 유형으로 여는 본문의 '시세 보기'를 누른다.
-  await page.getByRole('main').getByRole('link', { name: /시세/ }).click()
+  const pricesForThisCategory = page.getByRole('main').getByRole('link', { name: /시세/ })
+  await pricesForThisCategory.click()
   await expect(page).toHaveURL(/\/prices\?category=DIGITAL_AUDIO$/)
   await expect(page.getByText('시세 정보가 부족합니다.')).toBeVisible()
   await page.getByRole('button', { name: /뒤로/ }).click()
@@ -67,7 +66,6 @@ test('API 매물 상세에서 시세를 보고 이전 상세로 돌아온다', a
 
 test('아직 안 되는 검색과 장바구니는 준비 중이라고 알리고, 지금 되는 길을 함께 보여 준다', async ({ page }) => {
   await page.goto('/')
-  // 검색칸을 누르면 글자를 받는 척하지 않고, 준비 중이라는 안내와 상품군 바로가기를 연다.
   const search = page.getByRole('searchbox', { name: '매물 검색' })
   await search.click()
   const help = page.getByRole('search')
@@ -78,11 +76,10 @@ test('아직 안 되는 검색과 장바구니는 준비 중이라고 알리고,
 
   await page.getByRole('link', { name: '장바구니' }).click()
   await expect(page.getByRole('heading', { name: '장바구니' })).toBeVisible()
-  // 닫힌 검색 안내에도 '준비 중'이 있으므로 본문 안에서만 찾는다.
   const main = page.getByRole('main')
   await expect(main.getByText(/준비 중/).first()).toBeVisible()
-  // 개발 용어('연동 예정', 'API')는 사용자 화면에 쓰지 않는다.
-  await expect(page.getByText(/연동 예정|API/)).toHaveCount(0)
+  const developerWords = /연동 예정|API/
+  await expect(page.getByText(developerWords)).toHaveCount(0)
   await main.getByRole('link', { name: '매물 둘러보기' }).click()
   await expect(page.getByRole('heading', { name: '전체 매물' })).toBeVisible()
 })
@@ -98,8 +95,9 @@ test('휴대폰 폭의 매물 상세에서 끝까지 내려도, 아래에 붙은
   await expect(actions).toBeVisible()
   const bar = (await actions.boundingBox())!
   const link = (await support.boundingBox())!
-  // 링크의 아래쪽 끝이 찜·채팅 줄의 위쪽 끝보다 위에 있어야 손가락으로 누를 수 있다.
-  expect(Math.round(link.y + link.height)).toBeLessThanOrEqual(Math.round(bar.y))
+  const linkBottom = Math.round(link.y + link.height)
+  const barTop = Math.round(bar.y)
+  expect(linkBottom).toBeLessThanOrEqual(barTop)
   await support.click({ timeout: 3000 })
   await expect(page).toHaveURL(/\/support$/)
 })
@@ -132,7 +130,6 @@ test('로그인 후 같은 매물에서 찜을 추가하고 해제한다', async
   await expect(facts).toContainText('7 · 찜 2')
   await add.click()
   await expect(remove).toHaveAttribute('aria-pressed', 'true')
-  // 내가 누른 찜은 다시 불러오지 않아도 수에 바로 반영된다.
   await expect(facts).toContainText('7 · 찜 3')
   await remove.click()
   await expect(add).toHaveAttribute('aria-pressed', 'false')
@@ -146,7 +143,6 @@ test('인증 화면에서 로그인하면 인증 화면 대신 매물 목록으�
   await page.route('**/api/notifications/unread-count', (route) => route.fulfill({ json: { success: true, data: { unreadCount: 0 } } }))
   await page.goto('/signup')
   await page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('link', { name: '로그인' }).click()
-  // 회원가입 폼에도 같은 이름의 입력칸이 있으므로, 로그인 화면으로 바뀐 뒤에 입력한다.
   await expect(page).toHaveURL(/\/login$/)
   await expect(page.getByRole('heading', { name: '로그인', level: 1 })).toBeVisible()
   await page.getByLabel('이메일').fill('buyer@example.test')
@@ -155,7 +151,6 @@ test('인증 화면에서 로그인하면 인증 화면 대신 매물 목록으�
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { name: '전체 매물' })).toBeVisible()
 
-  // 새로고침해 refresh 쿠키로 세션을 복원한 사용자가 로그인 화면을 열면 매물 목록으로 보낸다.
   await page.route('**/api/auth/reissue', (route) => route.fulfill({ json: { success: true, data: { accessToken: 'test-access', expiresIn: 900 } } }))
   await page.goto('/login')
   await expect(page).toHaveURL(/\/$/)
