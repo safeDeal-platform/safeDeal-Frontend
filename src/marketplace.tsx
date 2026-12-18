@@ -79,8 +79,8 @@ function useCursorPage<T>(load: PageLoader<T>) {
       if (controller.signal.aborted) return
       let next = page.hasNext ? page.nextCursor : null
       if (nextCursor) seen.current.add(nextCursor)
-      // A cursor the list already visited would only repeat pages, so the list ends here.
-      if (next && seen.current.has(next)) next = null
+      const visitedBefore = next !== null && seen.current.has(next)
+      if (visitedBefore) next = null
       setItems((previous) => nextCursor ? [...previous, ...page.items] : page.items)
       setCursor(next ?? undefined)
       setDone(!next)
@@ -111,7 +111,6 @@ export function StatusBadge({ status }: { status: string }) {
 
 const badgeIcons = { verified: BadgeCheck, unverified: ShieldQuestion, suspected: ShieldAlert } as const
 
-/** Renders the server's verification badge; renders nothing when the server sent none. */
 export function VerificationBadge({ code }: { code?: string | null }) {
   const badge = badgeFor(code)
   if (!badge) return null
@@ -132,11 +131,6 @@ function ListingGraphic({ categoryCode }: { categoryCode?: string }) {
   return <span className="mp-listing-art" aria-hidden="true"><Icon /></span>
 }
 
-/**
- * 판매중·판매완료가 아닌 매물(제재·삭제·임시저장·검증 대기)은 찜 목록에서 제목·가격을 보여 주지 않는다.
- * 백엔드 isViewable()과 같은 기준이고(#58), 서버도 이 매물의 제목·가격을 null로 보낸다.
- * 어느 상태로 가려졌는지 구별되면 제재 사실이 드러나므로 문구는 한 가지만 쓴다.
- */
 function isUnavailable(status: ListingSummary['status']) {
   return status !== 'ACTIVE' && status !== 'SOLD'
 }
@@ -195,7 +189,6 @@ function CatalogHero() {
   </section>
 }
 
-/** 상품군 바로가기. 누르면 다른 필터는 그대로 두고 상품군만 바꾼다. */
 function CategoryShortcuts({ categories, filters }: { categories: Category[]; filters: Filters }) {
   const roots = categories.filter((category) => category.depth === 1)
   if (!roots.length) return null
@@ -241,8 +234,8 @@ function CatalogFilters({ filters, categories, update, categoriesLoading }: {
 }) {
   const narrow = useNarrowScreen()
   const active = filterFields.filter((field) => filters[field]).length
-  // 좁은 화면에서는 필터가 첫 화면을 다 차지하지 않게 접어 둔다. 이미 건 필터가 있으면 펼쳐서 보여 준다.
-  const [expanded, setExpanded] = useState(active > 0)
+  const hasActiveFilters = active > 0
+  const [expanded, setExpanded] = useState(hasActiveFilters)
   const [error, setError] = useState('')
   const [categoryCode, setCategoryCode] = useState(filters.categoryCode ?? '')
   const open = !narrow || expanded
@@ -341,7 +334,6 @@ export function BrowsePage() {
     const value = searchParams.get(field)?.trim()
     if (value) filters[field] = value
   }
-  // A filter change remounts both the form and the results; as siblings they need distinct keys.
   const filterKey = JSON.stringify(filters)
   return <>
     <CatalogHero />
@@ -372,24 +364,21 @@ async function collectFavoriteIds() {
   return ids
 }
 
-// Fallback for when the detail answers favorited: null to a signed-in viewer (for example an
-// expired token the server read as anonymous). The favorite list is read once per session and
-// kept in sync with this tab's own toggles instead of being scanned on every detail view.
-let favoriteCache: { session: number; ids: Promise<Set<string>> } | undefined
+let favoriteIdsBySession: { session: number; ids: Promise<Set<string>> } | undefined
 
 function favoriteIds(session: number) {
-  if (favoriteCache?.session === session) return favoriteCache.ids
+  if (favoriteIdsBySession?.session === session) return favoriteIdsBySession.ids
   const ids: Promise<Set<string>> = collectFavoriteIds().catch((cause: unknown) => {
-    if (favoriteCache?.ids === ids) favoriteCache = undefined
+    if (favoriteIdsBySession?.ids === ids) favoriteIdsBySession = undefined
     throw cause
   })
-  favoriteCache = { session, ids }
+  favoriteIdsBySession = { session, ids }
   return ids
 }
 
 function rememberFavorite(session: number, id: string, favorited: boolean) {
-  if (favoriteCache?.session !== session) return
-  favoriteCache.ids.then((ids) => { if (favorited) ids.add(id); else ids.delete(id) }, () => undefined)
+  if (favoriteIdsBySession?.session !== session) return
+  favoriteIdsBySession.ids.then((ids) => { if (favorited) ids.add(id); else ids.delete(id) }, () => undefined)
 }
 
 async function findFavorite(session: number, id: string) {
@@ -436,6 +425,7 @@ function OwnerActions({ listing, onChange }: { listing: ListingDetail; onChange:
   }
 
   const sold = listing.status === 'SOLD'
+  const editable = listing.status === 'ACTIVE'
   return <div className="mp-owner stack">
     <p className="mp-owner-note">내가 올린 매물이에요. 채팅은 구매자가 먼저 시작해요.</p>
     {step === 'confirm-delete' ? <div className="mp-inline-alert" role="alert">
@@ -452,8 +442,7 @@ function OwnerActions({ listing, onChange }: { listing: ListingDetail; onChange:
         const result = await api.changeListingStatus(listing.publicId, sold ? 'RESTORE_MANUAL_SOLD' : 'MARK_SOLD')
         onChange({ ...listing, status: result.status })
       })}>{sold ? '판매중으로 되돌리기' : '판매완료로 바꾸기'}</button>
-      {/* The backend edits ACTIVE and PENDING_VERIFICATION listings only, and the detail never shows the latter. */}
-      {listing.status === 'ACTIVE' && <Link className="button" to={'/listings/' + encodeURIComponent(listing.publicId) + '/edit'}
+      {editable && <Link className="button" to={'/listings/' + encodeURIComponent(listing.publicId) + '/edit'}
         aria-disabled={step === 'busy'} onClick={(event) => { if (step === 'busy') event.preventDefault() }}><PencilLine size={16} aria-hidden="true" />수정</Link>}
       <button type="button" className="button mp-danger" disabled={step === 'busy'} onClick={() => setStep('confirm-delete')}><Trash2 size={16} aria-hidden="true" />삭제</button>
     </div>}
@@ -471,8 +460,7 @@ function ListingDetailContent({ listing, onChange }: { listing: ListingDetail; o
   const [favorite, setFavorite] = useState<FavoriteState>({ value: null, error: '' })
   const [favoriteRetry, setFavoriteRetry] = useState(0)
   const [favoriteBusy, setFavoriteBusy] = useState(false)
-  // favoriteCount is the server's count at load time; this tab's own toggles move it by one.
-  const [countDelta, setCountDelta] = useState(0)
+  const [ownToggleDelta, setOwnToggleDelta] = useState(0)
   const [chatBusy, setChatBusy] = useState(false)
   const [chatError, setChatError] = useState('')
   const mounted = useRef(false)
@@ -484,8 +472,8 @@ function ListingDetailContent({ listing, onChange }: { listing: ListingDetail; o
 
   useEffect(() => {
     if (!auth.authenticated || isOwner) return
-    // When the server says whether this viewer favorited the listing, the list scan is skipped.
-    if (typeof listing.favorited === 'boolean') {
+    const serverKnowsFavorited = typeof listing.favorited === 'boolean'
+    if (serverKnowsFavorited) {
       setFavorite({ value: listing.favorited, error: '' })
       return
     }
@@ -512,7 +500,7 @@ function ListingDetailContent({ listing, onChange }: { listing: ListingDetail; o
     try {
       const result = await api.favorite(listing.publicId, !favorite.value)
       rememberFavorite(auth.sessionKey, listing.publicId, result.favorited)
-      if (result.favorited !== favorite.value) setCountDelta((delta) => delta + (result.favorited ? 1 : -1))
+      if (result.favorited !== favorite.value) setOwnToggleDelta((delta) => delta + (result.favorited ? 1 : -1))
       setFavorite({ value: result.favorited, error: '' })
     } catch (cause) {
       setFavorite((current) => ({ ...current, error: errorMessage(cause) }))
@@ -557,7 +545,7 @@ function ListingDetailContent({ listing, onChange }: { listing: ListingDetail; o
         <div><dt>상품 상태</dt><dd>{conditionLabels[listing.itemCondition]}</dd></div>
         <div><dt>등록 지역</dt><dd>{region}</dd></div>
         <div><dt>등록일</dt><dd>{date.format(new Date(listing.createdAt))}</dd></div>
-        <div><dt>조회</dt><dd>{won.format(listing.viewCount)} · 찜 {won.format(Math.max(0, listing.favoriteCount + countDelta))}</dd></div>
+        <div><dt>조회</dt><dd>{won.format(listing.viewCount)} · 찜 {won.format(Math.max(0, listing.favoriteCount + ownToggleDelta))}</dd></div>
       </dl>
       {listing.seller ? <div className="mp-seller">
         <span className="mp-avatar" aria-hidden="true">{listing.seller.nickname.slice(0, 1)}</span>
@@ -603,13 +591,12 @@ function ListingRequest({ id }: { id: string }) {
   const navigate = useNavigate()
   const location = useLocation()
   const edited = (location.state as { edited?: boolean } | null)?.edited === true
-  // favorited and favoriteCount belong to the viewer the detail was fetched for, so a detail
-  // loaded under another session (logout, a different account) is never shown and is fetched again.
   const [loaded, setLoaded] = useState<{ listing: ListingDetail; session: number } | null>(null)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   const session = auth.sessionKey
-  const listing = loaded?.session === session ? loaded.listing : null
+  const fetchedForThisSession = loaded?.session === session
+  const listing = fetchedForThisSession ? loaded.listing : null
 
   useEffect(() => {
     const controller = new AbortController()
@@ -640,9 +627,8 @@ function ListingRequest({ id }: { id: string }) {
   return <>
     {edited && <p className="callout success mp-flash" role="status"><BadgeCheck size={18} aria-hidden="true" /><span className="callout-body">매물 정보를 수정했어요.</span></p>}
     <ListingDetailContent key={session} listing={listing} onChange={(next) => {
-    // A sold/delete request from an ended session can finish after the new session's detail
-    // arrived; applying it would hide that detail (session mismatch) with nothing left to refetch.
-    if (authSession.getSnapshot().sessionKey !== session) return
+    const fromEndedSession = authSession.getSnapshot().sessionKey !== session
+    if (fromEndedSession) return
     if (next) setLoaded({ listing: next, session })
     else navigate('/account?tab=selling', { replace: true, state: { deleted: listing.title } })
   }} />
@@ -718,7 +704,6 @@ function FavoriteResults({ session }: { session: number }) {
   </>
 }
 
-/** 로그인해야 쓰는 화면에 로그인 전 방문자가 왔을 때. */
 export function SignInPrompt({ icon, title, children, from }: { icon: ReactNode; title: string; children: string; from: unknown }) {
   return <div className="empty">
     <span className="empty-icon">{icon}</span>
@@ -762,8 +747,7 @@ const emptyDraft: SaleDraft = {
   tradeMethod: '', province: '', district: '', meeting: '', shipping: '', photos: [],
 }
 
-// Keep unsent locations and photos only in the current tab's memory.
-let rememberedDraft: { owner: number; value: SaleDraft } | undefined
+let draftInTabMemory: { owner: number; value: SaleDraft } | undefined
 
 function DraftPhoto({ photo, label, remove }: { photo: File; label: string; remove: () => void }) {
   const [source, setSource] = useState('')
@@ -788,7 +772,7 @@ export function formatMoneyInput(value: string, limit: number) {
 function DraftForm({ owner }: { owner: number }) {
   const { categories, loading, error: categoryError, retry } = useCategories()
   const [draft, setDraft] = useState<SaleDraft>(() =>
-    rememberedDraft?.owner === owner ? rememberedDraft.value : emptyDraft)
+    draftInTabMemory?.owner === owner ? draftInTabMemory.value : emptyDraft)
   const [photoError, setPhotoError] = useState('')
   const [saved, setSaved] = useState(false)
 
@@ -804,7 +788,7 @@ function DraftForm({ owner }: { owner: number }) {
       if (value === 'SAFE') next.meeting = ''
     }
     setDraft(next)
-    rememberedDraft = { owner, value: next }
+    draftInTabMemory = { owner, value: next }
     setSaved(false)
   }
 
@@ -821,7 +805,7 @@ function DraftForm({ owner }: { owner: number }) {
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    rememberedDraft = { owner, value: draft }
+    draftInTabMemory = { owner, value: draft }
     setSaved(true)
   }
 
