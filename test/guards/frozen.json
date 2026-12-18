@@ -246,20 +246,6 @@
       "// \"저장 중\" 표시가 떠도 요청 처리기가 아직 응답을 붙잡지 않았을 수 있어, 붙잡힌 뒤에 풀어 준다.",
       "// 확인이 떠 있는 동안 저장이 성공하면, 그 이동은 묻지 않고 상세로 간다."
     ],
-    "e2e/marketplace.spec.ts": [
-      "// 백엔드 #54 응답 모양. 서버가 찜 여부를 모른다고(null) 답하면 찜 목록을 훑어 상태를 찾는다."
-    ],
-    "e2e/navigation.spec.ts": [
-      "// 백엔드 #54 응답 모양. 이 목업은 로그인 여부와 상관없이 favorited를 null로 준다.",
-      "// 위쪽 메뉴에도 '시세'가 있으므로, 이 매물의 상품 유형으로 여는 본문의 '시세 보기'를 누른다.",
-      "// 검색칸을 누르면 글자를 받는 척하지 않고, 준비 중이라는 안내와 상품군 바로가기를 연다.",
-      "// 닫힌 검색 안내에도 '준비 중'이 있으므로 본문 안에서만 찾는다.",
-      "// 개발 용어('연동 예정', 'API')는 사용자 화면에 쓰지 않는다.",
-      "// 링크의 아래쪽 끝이 찜·채팅 줄의 위쪽 끝보다 위에 있어야 손가락으로 누를 수 있다.",
-      "// 내가 누른 찜은 다시 불러오지 않아도 수에 바로 반영된다.",
-      "// 회원가입 폼에도 같은 이름의 입력칸이 있으므로, 로그인 화면으로 바뀐 뒤에 입력한다.",
-      "// 새로고침해 refresh 쿠키로 세션을 복원한 사용자가 로그인 화면을 열면 매물 목록으로 보낸다."
-    ],
     "e2e/screens.spec.ts": [
       "// 판매자·찜 수·찜 여부는 백엔드 #54 응답 모양 그대로, 사진·검증 배지는 아직 보내지 않는 필드를 보냈을 때의 화면을 확인한다.",
       "// 목록 요청이 401로 떨어지면 앱이 세션을 끝내므로, 기본은 빈 목록으로 응답한다.",
@@ -385,9 +371,6 @@
       "/* 버튼 이름이 '완료'면 이미 끝난 것처럼 읽혀서 누르지 않고 창을 닫게 된다. 할 일을 이름으로 쓴다. */",
       "// 인증을 아직 안 했으면 '다시 받기'가 주 버튼이다. 인증 없이도 둘러보기는 할 수 있어 나가는 길은 남긴다."
     ],
-    "src/badge.ts": [
-      "/** Maps the server's verificationBadge code to a badge, or null when there is nothing to show. */"
-    ],
     "src/font.ts": [
       "// 본문 글꼴 Pretendard를 바깥 서버(jsDelivr)에서 받아 온다.",
       "// - 주소: v1.3.9 태그에 고정한 원본 파일이다. '.min.css'는 jsDelivr가 요청 때 줄여서 만들어 주는 파일이라",
@@ -433,38 +416,6 @@
       "// 공통 스타일을 가장 먼저 불러와야 화면별 CSS가 그 위에 덮어쓸 수 있다.",
       "// A data router is what makes useBlocker work (the edit screen asks before in-app navigation drops edits).",
       "// One catch-all route keeps every path, the 404 page and location.state inside App's own <Routes>."
-    ],
-    "src/marketplace.css": [
-      "/* 홈 상단 배너 */",
-      "/* 검증 배지: 서버가 준 verificationBadge만 보여 준다. */",
-      "/* 목록 머리와 필터 */",
-      "/* 매물 카드 */",
-      "/* 매물 상세 */",
-      "/* 매물 신고 */",
-      "/* 매물 등록·수정 */",
-      "/* 좁은 화면에서는 배지 이름만 한 줄 칩으로 보이고, 설명은 화면 낭독기에만 남긴다. */",
-      "/* 찜·채팅은 스크롤해도 엄지 닿는 자리에 남긴다(아래 메뉴 바로 위). */",
-      "/* 끝까지 내리면 이 줄 아래에 깔리는 것은 본문이 아니라 맨 아래 안내(고객센터 링크)다. 줄 높이(73px)만큼 더 띄운다. */"
-    ],
-    "src/marketplace.tsx": [
-      "// A cursor the list already visited would only repeat pages, so the list ends here.",
-      "/** Renders the server's verification badge; renders nothing when the server sent none. */",
-      "/** * 판매중·판매완료가 아닌 매물(제재·삭제·임시저장·검증 대기)은 찜 목록에서 제목·가격을 보여 주지 않는다. * 백엔드 isViewable()과 같은 기준이고(#58), 서버도 이 매물의 제목·가격을 null로 보낸다. * 어느 상태로 가려졌는지 구별되면 제재 사실이 드러나므로 문구는 한 가지만 쓴다. */",
-      "/** 상품군 바로가기. 누르면 다른 필터는 그대로 두고 상품군만 바꾼다. */",
-      "// 좁은 화면에서는 필터가 첫 화면을 다 차지하지 않게 접어 둔다. 이미 건 필터가 있으면 펼쳐서 보여 준다.",
-      "// A filter change remounts both the form and the results; as siblings they need distinct keys.",
-      "// Fallback for when the detail answers favorited: null to a signed-in viewer (for example an",
-      "// expired token the server read as anonymous). The favorite list is read once per session and",
-      "// kept in sync with this tab's own toggles instead of being scanned on every detail view.",
-      "/* The backend edits ACTIVE and PENDING_VERIFICATION listings only, and the detail never shows the latter. */",
-      "// favoriteCount is the server's count at load time; this tab's own toggles move it by one.",
-      "// When the server says whether this viewer favorited the listing, the list scan is skipped.",
-      "// favorited and favoriteCount belong to the viewer the detail was fetched for, so a detail",
-      "// loaded under another session (logout, a different account) is never shown and is fetched again.",
-      "// A sold/delete request from an ended session can finish after the new session's detail",
-      "// arrived; applying it would hide that detail (session mismatch) with nothing left to refetch.",
-      "/** 로그인해야 쓰는 화면에 로그인 전 방문자가 왔을 때. */",
-      "// Keep unsent locations and photos only in the current tab's memory."
     ],
     "src/report.tsx": [
       "/** 매물에 고를 수 있는 사유. 백엔드 ReportReason의 사유×대상 매트릭스에서 LISTING이 허용된 것만 둔다. */",

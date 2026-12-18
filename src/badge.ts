@@ -23,7 +23,6 @@ const toneByCode: Record<string, BadgeTone> = {
   REJECTED: 'suspected',
 };
 
-/** Maps the server's verificationBadge code to a badge, or null when there is nothing to show. */
 export function badgeFor(code: string | null | undefined): Badge | null {
   if (!code) return null;
   const tone = toneByCode[code.toUpperCase()];

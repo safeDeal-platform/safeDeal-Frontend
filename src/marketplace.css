@@ -1,4 +1,3 @@
-/* 홈 상단 배너 */
 .mp-hero {
   position: relative;
   isolation: isolate;
@@ -32,7 +31,6 @@
 .mp-hero-badges .tone-unverified strong { color: #ffe3a8; }
 .mp-hero-badges .tone-suspected strong { color: #ffc4c9; }
 
-/* 검증 배지: 서버가 준 verificationBadge만 보여 준다. */
 .mp-verify { display: inline-flex; align-items: center; gap: 3px; width: fit-content; padding: 3px 9px 3px 7px; border-radius: 999px; font-size: .75rem; font-weight: 700; line-height: 1.5; white-space: nowrap; }
 .mp-verify.tone-verified { background: var(--success-bg); color: var(--success); }
 .mp-verify.tone-unverified { background: var(--warn-bg); color: var(--warn); }
@@ -40,7 +38,6 @@
 .mp-status { display: inline-flex; align-items: center; flex: none; width: fit-content; padding: 2px 9px; border-radius: 999px; background: #eeedf3; color: #5b5870; font-size: .75rem; font-weight: 700; line-height: 1.6; }
 .mp-status.active { background: var(--tint); color: var(--accent-strong); }
 
-/* 목록 머리와 필터 */
 .mp-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 36px 0 14px; }
 .mp-section-heading h2 { font-size: 1.375rem; }
 .mp-sort { color: var(--muted); font-size: .875rem; }
@@ -62,7 +59,6 @@ small.mp-error { font-weight: 500; }
 .mp-flash { margin-bottom: 16px; }
 .mp-loading { padding: 18px; color: var(--muted); text-align: center; }
 
-/* 매물 카드 */
 .mp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 18px 16px; }
 .mp-listing-card { position: relative; display: flex; flex-direction: column; overflow: hidden; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); transition: border-color .15s, box-shadow .15s, transform .15s; }
 .mp-listing-card:has(a:hover, a:focus-visible) { border-color: #c5bced; box-shadow: var(--shadow); transform: translateY(-2px); }
@@ -100,7 +96,6 @@ small.mp-error { font-weight: 500; }
 .mp-state { display: grid; justify-items: center; align-content: center; gap: 12px; min-height: 220px; padding: 36px 20px; border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); background: var(--surface); color: var(--muted); text-align: center; }
 .mp-state p { color: var(--ink-soft); font-weight: 600; }
 
-/* 매물 상세 */
 .mp-detail-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-items: start; gap: 18px 22px; }
 .mp-detail-grid > :not(.mp-detail-body) { grid-column: 1; }
 .mp-detail-body { position: sticky; top: 132px; grid-column: 2; grid-row: 1 / span 3; display: grid; gap: 14px; padding: 26px; }
@@ -144,7 +139,6 @@ small.mp-error { font-weight: 500; }
 .mp-detail-description > p:not(.mp-detail-stats) { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-soft); line-height: 1.75; }
 .mp-detail-stats { display: flex; align-items: center; gap: 5px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: .8125rem; }
 
-/* 매물 신고 */
 .mp-report-entry { display: grid; justify-items: start; gap: 6px; }
 .button.mp-report-open { min-height: 32px; padding: 0; border-color: transparent; background: transparent; color: var(--muted); font-size: .8125rem; font-weight: 500; }
 .button.mp-report-open:hover { background: transparent; color: var(--danger); text-decoration: underline; }
@@ -161,7 +155,6 @@ small.mp-error { font-weight: 500; }
 .mp-report-detail textarea { width: 100%; font-weight: 400; }
 .mp-report-detail small { justify-self: end; font-weight: 500; }
 
-/* 매물 등록·수정 */
 .mp-sale-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); align-items: start; gap: 18px; }
 .mp-sale-sections, .mp-sale-aside { display: grid; gap: 16px; min-width: 0; }
 .mp-sale-aside { position: sticky; top: 132px; }
@@ -217,7 +210,6 @@ small.mp-error { font-weight: 500; }
   .mp-hero-copy { gap: 10px; }
   .mp-hero-copy > p:not(.mp-hero-kicker) { font-size: .875rem; }
   .mp-hero-action { flex: 1 1 auto; justify-content: center; }
-  /* 좁은 화면에서는 배지 이름만 한 줄 칩으로 보이고, 설명은 화면 낭독기에만 남긴다. */
   .mp-hero-badges { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; min-width: 0; }
   .mp-hero-badges li { padding: 5px 11px; border-radius: 999px; }
   .mp-hero-badges strong { font-size: .8125rem; }
@@ -234,10 +226,8 @@ small.mp-error { font-weight: 500; }
   .mp-detail-grid > .mp-detail-body { position: static; grid-column: 1; grid-row: auto; padding: 20px 18px; }
   .mp-detail-skeleton > div:last-child { grid-column: 1; grid-row: auto; min-height: 240px; }
   .mp-detail-skeleton > div { min-height: 280px; }
-  /* 찜·채팅은 스크롤해도 엄지 닿는 자리에 남긴다(아래 메뉴 바로 위). */
   .mp-detail-cta { position: fixed; inset: auto 0 calc(var(--tabbar) + env(safe-area-inset-bottom)); z-index: 25; padding: 10px 16px; border-top: 1px solid var(--line); background: rgb(255 255 255 / 97%); backdrop-filter: blur(10px); }
   .page:has(.mp-detail-cta) { padding-bottom: 120px; }
-  /* 끝까지 내리면 이 줄 아래에 깔리는 것은 본문이 아니라 맨 아래 안내(고객센터 링크)다. 줄 높이(73px)만큼 더 띄운다. */
   .has-tabbar:has(.mp-detail-cta) .site-footer { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 73px); }
   .mp-owner-actions { grid-template-columns: 1fr 1fr; }
   .mp-owner-actions .button.primary { grid-column: 1 / -1; }
